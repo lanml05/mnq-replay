@@ -1,4 +1,4 @@
-/* MNQ Replay v2 — news on the chart (BLS + FOMC), blind mode, smooth intrabar price, multi-chart layouts. */
+/* Funded Replay v2 — news on the chart (BLS + FOMC), blind mode, smooth intrabar price, multi-chart layouts. */
 (function(){
 'use strict';
 var G=window;

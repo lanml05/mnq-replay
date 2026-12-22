@@ -1,4 +1,4 @@
-/* MNQ Replay v2 — DOM price ladder (NinjaTrader / Tradovate style): click a price to place a limit or stop order,
+/* Funded Replay v2 — DOM price ladder (NinjaTrader / Tradovate style): click a price to place a limit or stop order,
    see working orders, the position, SL/TP and today's volume at each price. */
 (function(){
 'use strict';

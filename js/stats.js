@@ -1,4 +1,4 @@
-/* MNQ Replay v2 — analytics: KPIs, equity, R distribution, MAE/MFE, exit optimizer ("what if"), Monte Carlo,
+/* Funded Replay v2 — analytics: KPIs, equity, R distribution, MAE/MFE, exit optimizer ("what if"), Monte Carlo,
    P&L calendar, hour/weekday heatmap, mistakes, trade notes, session summary, export to Funded Journal. */
 (function(){
 'use strict';
@@ -151,21 +151,21 @@ G.sessionSummary=sessionSummary;
 
 /* ---------- export to Funded Journal (same file:// storage): its own "Backtest" account, nothing else is touched ---------- */
 function toJournal(T){if(!T.length){toast('No trades to export');return}
-  uiConfirm('Send '+T.length+' trades to Funded Journal? They go to a separate account "Backtest · MNQ Replay", your real accounts stay untouched. Sending the same session again only updates the trades.','Send').then(function(ok){if(!ok)return;
+  uiConfirm('Send '+T.length+' trades to Funded Journal? They go to a separate account "Backtest · Funded Replay", your real accounts stay untouched. Sending the same session again only updates the trades.','Send').then(function(ok){if(!ok)return;
     var rq=indexedDB.open('funded-journal',1);rq.onupgradeneeded=function(){rq.result.createObjectStore('docs');rq.result.createObjectStore('blobs')};
     rq.onerror=function(){toast('Couldn’t open the Funded Journal storage')};
     rq.onsuccess=function(){var db=rq.result,now=Date.now(),acc='bt-mnqreplay',jobs=[];
       var put=function(store,key,val){return new Promise(function(res,rej){var tx=db.transaction(store,'readwrite');tx.objectStore(store).put(val,key);tx.oncomplete=res;tx.onerror=function(){rej(tx.error)}})};
-      jobs.push(put('docs','accounts/'+acc,{name:'Backtest · MNQ Replay',firm:'MNQ Replay',phase:'Personal',size:S.bal0||50000,currency:'USD',riskPct:0.5,defaultRR:2,targetPct:0,maxDDPct:0,maxDailyPct:0,createdAt:now}));
+      jobs.push(put('docs','accounts/'+acc,{name:'Backtest · Funded Replay',firm:'Funded Replay',phase:'Personal',size:S.bal0||50000,currency:'USD',riskPct:0.5,defaultRR:2,targetPct:0,maxDDPct:0,maxDailyPct:0,createdAt:now}));
       var gmap={'A+++':'A+','A+':'A+','A':'A','B+':'B+','B':'B'};
       Promise.all(T.map(function(t){var d=nyH(t.openT),hh=d.getUTCHours(),setup=t.setup&&setupById(t.setup),sid=(t.sid||S.id);
         var doc={date:d.toISOString().slice(0,10),time:p2(hh)+':'+p2(d.getUTCMinutes()),symbol:instName(),direction:t.side>0?'long':'short',session:hh>=18||hh<3?'Asia':hh<9?'London':'New York',setup:setup?setup.n:'',grade:gmap[t.grade]||'B',
           riskPct:t.sl0!=null?Math.round(Math.abs(t.entry-t.sl0)*t.qty*S.pv/S.bal0*10000)/100:0,rr:t.tp!=null&&t.sl0!=null&&t.entry!==t.sl0?Math.round(Math.abs(t.tp-t.entry)/Math.abs(t.entry-t.sl0)*100)/100:0,
           result:t.pnl>0?'win':t.pnl<0?'loss':'be',r:t.r!=null?Math.round(t.r*100)/100:0,pnl:Math.round(t.pnl*100)/100,followedPlan:!(t.tags&&t.tags.length),reason:t.note||'',lesson:'',
-          notes:'Backtest v MNQ Replay · '+cleanName(S.name)+' · '+t.qty+' contr. · entry '+fp(t.entry)+' → exit '+fp(t.exit)+' ('+t.reason+')',mistakes:(fixTags(t).tags||[]).filter(function(x){return MISTAKES.indexOf(x)>=0}).map(function(x){return EN_TAG[x]||x}),confluences:[],ttype:'',accountId:acc,images:[],createdAt:t.rt||now,updatedAt:now};
+          notes:'Backtest v Funded Replay · '+cleanName(S.name)+' · '+t.qty+' contr. · entry '+fp(t.entry)+' → exit '+fp(t.exit)+' ('+t.reason+')',mistakes:(fixTags(t).tags||[]).filter(function(x){return MISTAKES.indexOf(x)>=0}).map(function(x){return EN_TAG[x]||x}),confluences:[],ttype:'',accountId:acc,images:[],createdAt:t.rt||now,updatedAt:now};
         var key='bt-'+sid+'-'+String(t.id).replace(/[^\w-]/g,'');
-        return imgGet(S.id+':'+t.id).then(function(u){if(!u)return null;return fetch(u).then(function(r){return r.blob()}).then(function(b){var bid='loc_'+key;return put('blobs',bid,b).then(function(){doc.images=[{id:bid,caption:'Chart from MNQ Replay'}]})})}).catch(function(){}).then(function(){return put('docs','trades/'+key,doc)})}).concat(jobs))
-      .then(function(){db.close();toast('Sent to Funded Journal: '+T.length+' trades. Open the journal and pick the account Backtest · MNQ Replay.')},function(e){db.close();toast('Sending failed: '+(e&&e.message||e))})}})}
+        return imgGet(S.id+':'+t.id).then(function(u){if(!u)return null;return fetch(u).then(function(r){return r.blob()}).then(function(b){var bid='loc_'+key;return put('blobs',bid,b).then(function(){doc.images=[{id:bid,caption:'Chart from Funded Replay'}]})})}).catch(function(){}).then(function(){return put('docs','trades/'+key,doc)})}).concat(jobs))
+      .then(function(){db.close();toast('Sent to Funded Journal: '+T.length+' trades. Open the journal and pick the account Backtest · Funded Replay.')},function(e){db.close();toast('Sending failed: '+(e&&e.message||e))})}})}
 G.toJournal=toJournal;
 /* sessions saved before the English UI keep Slovenian exit reasons: show them in English */
 (function(){var RS={'Delno':'Partial','Ročno':'Manual','Obrnjeno':'Reversed','Pravilo':'Rule','Dnevni limit':'Daily limit'};

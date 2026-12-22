@@ -1,4 +1,4 @@
-/* MNQ Replay v2: full-screen layout, SVG icons, order ticket, trade lines, dialogs */
+/* Funded Replay v2: full-screen layout, SVG icons, order ticket, trade lines, dialogs */
 body{grid-template-rows:50px minmax(0,1fr) var(--bh,214px);grid-template-columns:52px minmax(0,1fr) 316px}
 body.bcol{--bh:38px}
 svg.ic{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}

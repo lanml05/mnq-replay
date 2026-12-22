@@ -1,4 +1,4 @@
-/* MNQ Replay v2 — start page: intro animation, live chart in the background, practice dashboard, sessions. */
+/* Funded Replay v2 — start page: intro animation, live chart in the background, practice dashboard, sessions. */
 (function(){
 'use strict';
 var G=window;
@@ -86,7 +86,7 @@ function weekBars(D){var by={},now=new Date();D.forEach(function(x){x.s.trades.f
 G.renderHome=function(){var D=sessData(),last=lsGet('mnqr-last',null),L=D.filter(function(x){return x.m.id===last})[0]||D[0],A=allStats(D),idx=MNQ.idx||{},now=new Date(),h='';
   var st=streak(),dp=dailyPick(),i1=idx['1m'];
   h+='<canvas id="hbg"></canvas><div class="hfade"></div><div class="hwrap2">';
-  h+='<div class="hnav"><div class="hbrand"><i>'+ico('logo')+'</i><div><b>MNQ Replay</b><span>Backtest trainer · Micro Nasdaq</span></div></div><div class="hsp"></div>'+
+  h+='<div class="hnav"><div class="hbrand"><i>'+ico('logo')+'</i><div><b>Funded Replay</b><span>Backtest trainer · Micro Nasdaq</span></div></div><div class="hsp"></div>'+
     (i1?'<span class="hpill"><i></i>Data to '+dshort(i1.to)+'</span>':'')+
     '<label class="hbtn" title="Import backup">'+ico('ul')+'<input type="file" id="hImp" accept=".json" hidden></label><button class="hbtn" id="hExp" title="Export everything (backup)">'+ico('dl')+'</button><button class="hbtn" id="hSettings" title="Settings">'+ico('gear')+'</button></div>';
   // hero
@@ -141,7 +141,7 @@ $('home').addEventListener('click',function(e){
     '<svg class="i2s" viewBox="0 0 600 120" preserveAspectRatio="none"><defs><linearGradient id="i2f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7E8CFF" stop-opacity=".28"/><stop offset="1" stop-color="#7E8CFF" stop-opacity="0"/></linearGradient>'+
       '<linearGradient id="i2l" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7E8CFF" stop-opacity=".15"/><stop offset="1" stop-color="#B9C1FF"/></linearGradient></defs>'+
       '<path class="i2a" d="'+d+' L600 120 L0 120 Z" fill="url(#i2f)"/><path class="i2p" d="'+d+'" pathLength="1" fill="none" stroke="url(#i2l)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>'+
-    '<div class="i2w"><b>MNQ Replay</b><span>'+greet()+(G.pName&&G.pName()?', '+esc(G.pName()):'')+'</span></div><div class="i2bar"><i></i></div></div>';
+    '<div class="i2w"><b>Funded Replay</b><span>'+greet()+(G.pName&&G.pName()?', '+esc(G.pName()):'')+'</span></div><div class="i2bar"><i></i></div></div>';
   document.body.appendChild(el);var gone=false;function hide(){if(gone)return;gone=true;el.classList.add('out');setTimeout(function(){el.remove()},700)}
   el.addEventListener('click',hide);document.addEventListener('keydown',hide,{once:true});setTimeout(hide,RM?400:2100)})();
 

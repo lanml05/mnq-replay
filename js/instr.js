@@ -1,4 +1,4 @@
-/* MNQ Replay v2 — instruments: Nasdaq (MNQ/NQ, data/) and S&P 500 (MES/ES, data/es/). */
+/* Funded Replay v2 — instruments: Nasdaq (MNQ/NQ, data/) and S&P 500 (MES/ES, data/es/). */
 (function(){
 'use strict';
 var G=window,NQD=G.MNQ;

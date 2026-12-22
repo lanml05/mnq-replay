@@ -1,4 +1,4 @@
-/* MNQ Replay — friends league.
+/* Funded Replay — friends league.
    A match = the same random days for everyone, played blind (no date, shifted prices).
    Each day the replay runs by itself at the same speed for everyone; you get 5 minutes to take ONE trade
    (stop loss required), otherwise the day is over with 0R. Score = R (profit ÷ the risk at entry), so position size never matters.
@@ -161,7 +161,7 @@ function openMatch(code){Promise.all([DB.match(code),DB.results(code)]).then(fun
   md.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
     if(b.dataset.lrv){md.remove();G.reviewLive(code);return}
     if(b.dataset.lp){md.remove();startMatch(m)}
-    else if(b.dataset.ls){var u=shareUrl(code),t='MNQ Replay match "'+m.name+'" · '+m.days.length+' days · code '+code+(u!==code?'\n'+u:'');
+    else if(b.dataset.ls){var u=shareUrl(code),t='Funded Replay match "'+m.name+'" · '+m.days.length+' days · code '+code+(u!==code?'\n'+u:'');
       (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){toast('Invite copied · paste it in Discord')},function(){G.uiPrompt('Copy this invite',t)})}
     else if(b.dataset.lr){md.remove();openMatch(code)}})}).catch(function(e){toast('League is offline: '+(e&&e.message?e.message.slice(0,80):'error'))})}
 G.openMatch=openMatch;G.__MT=function(){return M};

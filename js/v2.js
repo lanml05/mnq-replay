@@ -1,4 +1,4 @@
-/* MNQ Replay v2 — header wiring, TradingView / FX Replay style order ticket and trade lines.
+/* Funded Replay v2 — header wiring, TradingView / FX Replay style order ticket and trade lines.
    Loaded after the main script; it replaces a few of its global functions (refreshLines, ui, …). */
 (function(){
 'use strict';

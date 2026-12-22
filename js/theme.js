@@ -1,4 +1,4 @@
-/* MNQ Replay v2 — chart colours: background, grid, candles (body / wick / border), volume. Saved in mnqr-chartcol. */
+/* Funded Replay v2 — chart colours: background, grid, candles (body / wick / border), volume. Saved in mnqr-chartcol. */
 (function(){
 'use strict';
 var G=window;

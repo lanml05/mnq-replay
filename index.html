@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MNQ Replay</title>
+<title>Funded Replay</title>
 <link rel="icon" href="icon.png">
 <link rel="stylesheet" href="lib/fonts/fonts.css">
-<link rel="stylesheet" href="css/v2.css?v=1795175415">
-<link rel="stylesheet" href="css/home.css?v=1795209125">
+<link rel="stylesheet" href="css/v2.css?v=1797974100">
+<link rel="stylesheet" href="css/home.css?v=1797974100">
 <link rel="stylesheet" href="css/dom.css?v=1795170132">
 <link rel="stylesheet" href="css/stats.css?v=1795170329">
 <link rel="stylesheet" href="css/replay.css?v=1795170778">
-<link rel="stylesheet" href="css/match.css?v=1795209125">
-<link rel="stylesheet" href="css/live.css?v=1795198909">
+<link rel="stylesheet" href="css/match.css?v=1797974100">
+<link rel="stylesheet" href="css/live.css?v=1797974100">
 <style>
 :root{
   --bg:#050608;--panel:#0B0D11;--panel2:#11141A;--raise2:#181C24;--hover:#14171E;--line:#1A1E26;--line2:#262B35;
@@ -1035,9 +1035,9 @@ function exportAll(){var D=sessData(),keys=['mnqr-settings','mnqr-ind','mnqr-set
   toast('Preparing backup …');imgAll().then(function(img){return img},function(){return{}}).then(function(img){
     var data={app:'mnq-replay',v:1,saved:new Date().toISOString(),sessions:D.map(function(x){return x.s}),cfg:cfg,img:img};
     var blob=new Blob([JSON.stringify(data)],{type:'application/json'}),a=document.createElement('a'),d=new Date();
-    a.href=URL.createObjectURL(blob);a.download='mnq-replay-backup-'+d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+'.json';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);
+    a.href=URL.createObjectURL(blob);a.download='funded-replay-backup-'+d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+'.json';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);
     lsSet('mnqr-lastbackup',Date.now());toast('Backup saved ('+D.length+' sessions, '+Object.keys(img).length+' images) to the Downloads folder');if(!$('home').classList.contains('hide'))renderHome()})}
-function importAll(file){var r=new FileReader();r.onload=function(){var j;try{j=JSON.parse(r.result)}catch(e){toast('That’s not an MNQ Replay backup');return}if(j.app!=='mnq-replay'||!j.sessions){toast('That’s not an MNQ Replay backup');return}
+function importAll(file){var r=new FileReader();r.onload=function(){var j;try{j=JSON.parse(r.result)}catch(e){toast('That’s not a Funded Replay backup');return}if(j.app!=='mnq-replay'||!j.sessions){toast('That’s not a Funded Replay backup');return}
     var have={};listSessions().forEach(function(m){have[m.id]=1});var nNew=j.sessions.filter(function(s){return!have[s.id]}).length,nOld=j.sessions.length-nNew;
     uiConfirm('Import the backup from '+new Date(j.saved).toLocaleString('en-US')+'?\n\n'+nNew+' new sessions'+(nOld?', '+nOld+' existing will be replaced':'')+'.','Import').then(function(ok){if(ok)doImport(j)})};r.readAsText(file)}
 function doImport(j){var L=listSessions();j.sessions.forEach(function(s){lsSet('mnqr-s-'+s.id,s);L=L.filter(function(m){return m.id!==s.id});
@@ -1831,7 +1831,7 @@ function allStats(D){var T=[];D.forEach(function(x){x.s.trades.forEach(function(
   return{n:T.length,wr:Math.round(w.length/T.length*100),net:sw-sl,pf:sl?sw/sl:null,ar:rs.length?rs.reduce(function(a,t){return a+t.r},0)/rs.length:null,bh:best(hours),bd:best(wd),worstH:(function(){var k=Object.keys(hours).sort(function(a,b){return hours[a]-hours[b]})[0];return k==null?null:{k:+k,v:hours[k]}})()}}
 var WD=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 function renderHome(){var D=sessData(),last=lsGet('mnqr-last',null),L=D.filter(function(x){return x.m.id===last})[0]||D[0],A=allStats(D),idx=MNQ.idx||{},h='';
-  h+='<div class="hwrap"><div class="htop"><div class="hlogo"><i>▶</i><div><b>MNQ Replay</b><span>Backtest trainer for Micro Nasdaq</span></div></div><div class="hsp"></div><button class="btn" id="hSettings">Settings</button></div>';
+  h+='<div class="hwrap"><div class="htop"><div class="hlogo"><i>▶</i><div><b>Funded Replay</b><span>Backtest trainer for Micro Nasdaq</span></div></div><div class="hsp"></div><button class="btn" id="hSettings">Settings</button></div>';
   h+='<h1>'+greet()+', Lan 👋</h1><p class="hsub">What are you practising today? Consistency beats the perfect setup.</p>';
   if(L){var s=L.s,pnl=s.trades.reduce(function(a,t){return a+t.pnl},0),st=s.ch?s.ch.status:null;
     h+='<div class="hcont"><div class="hci"><small>Continue where you left off</small><b>'+esc(s.name)+'</b><span>'+fmtWall(s.curT+(SRC_STEP[s.src]||60),NY,true)+' NY · '+s.trades.length+' trades · <i class="'+cls(pnl)+'">'+money(pnl,1)+'</i>'+(st?' · '+(st==='passed'?'passed':st==='failed'?'failed':'challenge in progress'):'')+'</span></div>'+
@@ -1910,15 +1910,15 @@ else loadScript('data/index.js').then(function(){makeChart();resizeOv();render()
   var ls0=lsGet('mnqr-last',null),s0=ls0&&lsGet('mnqr-s-'+ls0,null);if(s0)setTimeout(function(){loadFor(s0.curT)},400);
 },function(){$('empty').innerHTML='No data. Run <b>Update data</b> (fetch_mnq.py).'});
 </script>
-<script src="js/v2.js?v=1795175231"></script>
-<script src="js/home.js?v=1795209125"></script>
-<script src="js/dom.js?v=1795172582"></script>
-<script src="js/stats.js?v=1795204744"></script>
-<script src="js/replay.js?v=1795208883"></script>
-<script src="js/instr.js?v=1795204707"></script>
+<script src="js/v2.js?v=1797974100"></script>
+<script src="js/home.js?v=1797974100"></script>
+<script src="js/dom.js?v=1797974100"></script>
+<script src="js/stats.js?v=1797974100"></script>
+<script src="js/replay.js?v=1797974100"></script>
+<script src="js/instr.js?v=1797974100"></script>
 <script src="js/mconfig.js?v=1795186921"></script>
-<script src="js/match.js?v=1795209004"></script>
-<script src="js/live.js?v=1795209000"></script>
-<script src="js/theme.js?v=1795172581"></script>
+<script src="js/match.js?v=1797974100"></script>
+<script src="js/live.js?v=1797974100"></script>
+<script src="js/theme.js?v=1797974100"></script>
 </body>
 </html>

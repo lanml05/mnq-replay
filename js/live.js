@@ -1,4 +1,4 @@
-/* MNQ Replay — live daily challenge with friends.
+/* Funded Replay — live daily challenge with friends.
    Open a room, friends join with the link, the host presses Start and everyone plays the daily challenge day
    at the same moment: 9:00–15:58 NY replayed in 20 real minutes, candles tied to the server clock so nobody is ahead.
    Free trading, risk 1 % per trade, stop loss required. Score = P&L in R (1R = $500). Live standings while you play,
@@ -20,7 +20,7 @@ function dayLabel(key){var a=key.split('-'),d=new Date(Date.UTC(+a[0],+a[1]-1,+a
 function online(p){return sNow()-Date.parse(p.seen_at)<FRESH}
 function mmss(ms){var s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+p2(s%60)}
 function shareUrl(code){return location.protocol==='file:'?code:location.origin+location.pathname+'?l='+code}
-function copyInvite(code,day){var u=shareUrl(code),t='MNQ Replay live challenge · '+dayLabel(day)+' · code '+code+(u!==code?'\n'+u:'');
+function copyInvite(code,day){var u=shareUrl(code),t='Funded Replay live challenge · '+dayLabel(day)+' · code '+code+(u!==code?'\n'+u:'');
   (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){toast('Invite copied · paste it in Discord')},function(){G.uiPrompt('Copy this invite',t)})}
 
 /* ---------- the daily challenge window ---------- */
