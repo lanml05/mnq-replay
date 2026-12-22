@@ -604,11 +604,15 @@ function q4(x){return Math.round(Math.round(x/TICK)*TICK*100)/100}   // round to
 function fp(x){return x==null?'–':x.toFixed(2)}
 function money(x,sign){if(x==null||isNaN(x))return'–';var s=(x<0?'−':sign&&x>0?'+':'')+'$'+Math.abs(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});return s}
 function cls(x){return x>0?'pos':x<0?'neg':''}
-var NY='America/New_York', OFF={};
-function off(t,tz){var h=Math.floor(t/3600),k=tz+h;if(OFF[k]!=null)return OFF[k];
-  var f=new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
-  var o={};f.formatToParts(new Date(h*3600*1000)).forEach(function(p){o[p.type]=p.value});
-  var w=Date.UTC(+o.year,+o.month-1,+o.day,+o.hour%24,+o.minute,+o.second)/1000;return OFF[k]=w-h*3600}
+var NY='America/New_York', OFF={}, DOFF={}, FMT={};
+function offAt(t,tz){var f=FMT[tz]||(FMT[tz]=new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}));
+  var o={};f.formatToParts(new Date(t*1000)).forEach(function(p){o[p.type]=p.value});
+  return Date.UTC(+o.year,+o.month-1,+o.day,+o.hour%24,+o.minute,+o.second)/1000-t}
+// UTC offset of a time zone. It only changes on the two clock-change days a year, so it is looked up once per day
+// (hour by hour on those two days): building the higher timeframes stays fast.
+function off(t,tz){var h=Math.floor(t/3600),k=tz+h,v=OFF[k];if(v!==undefined)return v;
+  var d=Math.floor(h/24),x=DOFF[tz+d];if(x===undefined){var a=offAt(d*86400,tz);x=DOFF[tz+d]=a===offAt((d+1)*86400,tz)?a:null}
+  return OFF[k]=x===null?offAt(h*3600,tz):x}
 function wallToUtc(y,m,d,hh,mm,tz){var w=Date.UTC(y,m-1,d,hh,mm)/1000,u=w-off(w,tz);return w-off(u,tz)}
 var DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function fmtWall(t,tz,withDay){var w=new Date((t+off(t,tz))*1000);return (withDay?DAYS[w.getUTCDay()]+' ':'')+w.getUTCDate()+'. '+(w.getUTCMonth()+1)+'. '+w.getUTCFullYear()+' '+p2(w.getUTCHours())+':'+p2(w.getUTCMinutes())}
