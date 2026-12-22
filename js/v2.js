@@ -50,7 +50,7 @@ $('otype').addEventListener('click',function(e){var t=e.target.dataset.t;if(!t)r
 function setOT(t,px){OT=t;$('otype').querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b.dataset.t===t)});$('pxWrap').classList.toggle('hide',t==='market');
   if(t!=='market'&&S)$('oPrice').value=fp(px!=null?px:price());if(t==='market')$('oPrice').value='';if(S){ui();DV++}}
 G.setOT=setOT;
-$('pxWrap').addEventListener('click',function(e){var b=e.target.closest('[data-step]');if(!b)return;var v=num($('oPrice').value)||price();$('oPrice').value=fp(q4(v+(+b.dataset.step)*0.25));if(S){ui();DV++}});
+$('pxWrap').addEventListener('click',function(e){var b=e.target.closest('[data-step]');if(!b)return;var v=num($('oPrice').value)||price();$('oPrice').value=fp(q4(v+(+b.dataset.step)*TICK));if(S){ui();DV++}});
 ['oQty','oRisk','oSL','oTP','oPrice','oTrail'].forEach(function(id){$(id).addEventListener('input',function(){if(S){ui();toolPanel();DV++}})});
 ['oBE','oPart'].forEach(function(id){$(id).addEventListener('change',function(){if(S)ui()})});
 $('ticket').querySelector('.rq').addEventListener('click',function(e){var b=e.target.closest('[data-r]');if(!b)return;var sl=num($('oSL').value);if(!sl){toast('Enter an SL first');return}$('oTP').value=q4(sl*(+b.dataset.r));if(S){ui();DV++}});
@@ -67,7 +67,7 @@ function confirmOrder(side){if(CF)CF.remove();var mode=lsGet('mnqr-cfmode','qty'
       '<div class="seg ocf-m"><button data-m="qty" class="'+(mode==='qty'?'on':'')+'">Contracts</button><button data-m="usd" class="'+(mode==='usd'?'on':'')+'">Risk $</button><button data-m="pct" class="'+(mode==='pct'?'on':'')+'">Risk %</button></div>'+
       (mode==='qty'?'<div class="ocf-q"><button data-d="-1">−</button><input id="cfQ" type="number" min="1" step="1" value="'+(parseInt(v('oQty'),10)||1)+'"><button data-d="1">+</button></div><div class="ocf-qs">'+[1,2,3,5,10].map(function(n){return'<button data-qn="'+n+'" class="'+(q===n&&!num(v('oRisk'))?'on':'')+'">'+n+'</button>'}).join('')+'</div>'
         :'<label class="f">'+(mode==='usd'?'How many $ you risk':'What % of the account you risk')+'<input id="cfR" type="number" min="0" step="'+(mode==='usd'?10:0.1)+'" value="'+(rkIn(mode)||'')+'" placeholder="'+(mode==='usd'?'e.g. 100':'e.g. 0.5')+'"></label>'+(sl?'':'<div class="ocf-w">Enter a stop loss to size contracts from risk.</div>'))+
-      '<div class="row"><label class="f">Stop loss (points)<input id="cfSL" type="number" min="0" step="0.25" value="'+(v('oSL')||'')+'" placeholder="none"></label><label class="f">Take profit (points)<input id="cfTP" type="number" min="0" step="0.25" value="'+(v('oTP')||'')+'" placeholder="none"></label></div>'+
+      '<div class="row"><label class="f">Stop loss (points)<input id="cfSL" type="number" min="0" step="'+TICK+'" value="'+(v('oSL')||'')+'" placeholder="none"></label><label class="f">Take profit (points)<input id="cfTP" type="number" min="0" step="'+TICK+'" value="'+(v('oTP')||'')+'" placeholder="none"></label></div>'+
       '<div class="ocf-rr"><span>TP</span>'+[1,1.5,2,3].map(function(x){return'<button data-r="'+x+'">'+x+'R</button>'}).join('')+'</div>'+
       '<div class="ocf-s"><div><small>Contracts</small><b>'+q+'</b></div><div><small>Risk</small><b class="neg">'+(risk!=null?money(risk):'no SL')+'</b>'+(risk!=null?'<i>'+(risk/bal*100).toFixed(2)+' % of account</i>':'')+'</div><div><small>Target</small><b class="pos">'+(tp?money(tp*q*S.pv-comm(q)):'–')+'</b>'+(sl&&tp?'<i>R:R 1 : '+(tp/sl).toFixed(2)+'</i>':'')+'</div></div>'+
       '<button class="ocf-go" data-go="1">Confirm '+(side>0?'BUY':'SELL')+' '+q+' '+instName()+(q>1?'':'')+'</button>'+
@@ -227,7 +227,7 @@ function pvSet(d,p){var sd=PV.side||1,e=entryFor(sd);
   ui();DV++}
 function finishDrag(d){if(d.k==='pve'||d.k==='pvs'||d.k==='pvt'){ui();return}
   var o=d.o,f=d.f;if(d.k==='pos')return;
-  if(d.k==='ord'){var mk=o.side>0?ask():price(),want=o.side>0?(o.price<mk?'limit':'stop'):(o.price>mk?'limit':'stop');if(Math.abs(o.price-mk)<0.25){toast('Order is too close to the price');}
+  if(d.k==='ord'){var mk=o.side>0?ask():price(),want=o.side>0?(o.price<mk?'limit':'stop'):(o.price>mk?'limit':'stop');if(Math.abs(o.price-mk)<TICK){toast('Order is too close to the price');}
     if(o.type!==want){o.type=want;toast('Changed to '+(o.side>0?'Buy ':'Sell ')+want)}changed();return}
   var v=o[f];if(v==null){changed();return}
   var isPos=S.positions.indexOf(o)>=0,ref=isPos?(o.side>0?price():ask()):o.price,bad=false;
@@ -246,7 +246,7 @@ function posMenu(o,x,y){var p=price(),up=(markPx(o.side)-o.entry)*o.side>0;
     {t:'Close half',dis:o.qty<2,fn:function(){closePart(o,Math.max(1,Math.floor(o.qty/2)),mktExit(o.side),nowT(),'Partial');changed()}},
     {t:'Close 1 contract',dis:o.qty<2,fn:function(){closePart(o,1,mktExit(o.side),nowT(),'Partial');changed()}},'-',
     {t:'SL to breakeven',dis:!up,fn:function(){o.sl=o.entry;hpush(o,'slH',o.sl);changed();toast('SL to breakeven')}},
-    {t:o.trail?'Turn off trailing stop':'Turn on trailing stop',fn:function(){if(o.trail){o.trail=null;toast('Trailing off')}else{var dist=o.sl!=null?Math.abs(markPx(o.side)-o.sl):(num($('oTrail').value)||20);o.trail=Math.max(0.25,q4(dist));o.best=markPx(o.side);if(o.sl==null){o.sl=q4(markPx(o.side)-o.side*o.trail);o.sl0=o.sl}hpush(o,'slH',o.sl);toast('Trailing '+o.trail+' points')}changed()}},
+    {t:o.trail?'Turn off trailing stop':'Turn on trailing stop',fn:function(){if(o.trail){o.trail=null;toast('Trailing off')}else{var dist=o.sl!=null?Math.abs(markPx(o.side)-o.sl):(num($('oTrail').value)||SYMS[DSYM].sl);o.trail=Math.max(TICK,q4(dist));o.best=markPx(o.side);if(o.sl==null){o.sl=q4(markPx(o.side)-o.side*o.trail);o.sl0=o.sl}hpush(o,'slH',o.sl);toast('Trailing '+o.trail+' points')}changed()}},
     {t:'Reverse position',fn:function(){var q=o.qty,s=-o.side;closePos(o,mktExit(o.side),nowT(),'Reversed');openPos(s,q,s>0?q4(ask()+SLP()):q4(price()-SLP()),null,null,nowT(),null,{mk:true});changed()}}],x,y)}
 
 /* the trade table's buttons now also record SL/TP history (for exact rewinds) */
@@ -254,7 +254,7 @@ $('bbody').addEventListener('click',function(e){var d=e.target.dataset;if(!S||!(
 
 /* ---------- session dialog: spread and slippage ---------- */
 (function(){var g=$('nComm').closest('.g3');var row=document.createElement('div');row.className='g3';
-  row.innerHTML='<label class="f">Spread (tick po 0.25)<input type="number" id="nSpread" value="1" step="1" min="0"></label><label class="f">Slippage on market/stop (ticks)<input type="number" id="nSlip" value="0" step="1" min="0"></label><div class="hint" style="align-self:end">Buys fill at the ask (price + spread), sells at the bid. Like real MNQ.</div>';
+  row.innerHTML='<label class="f">Spread (ticks)<input type="number" id="nSpread" value="1" step="1" min="0"></label><label class="f">Slippage on market/stop (ticks)<input type="number" id="nSlip" value="0" step="1" min="0"></label><div class="hint" style="align-self:end">Buys fill at the ask (price + spread), sells at the bid. Like real MNQ.</div>';
   g.parentNode.insertBefore(row,g.nextSibling)})();
 
 if(S){ui();DV++}

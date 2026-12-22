@@ -5,9 +5,8 @@
 var G=window;
 var MISTAKES=['FOMO','Revenge trade','No confirmation','Early entry','Moved SL','Early exit','Risk too big','Against HTF trend'];
 G.MISTAKES=MISTAKES;
-/* tags were Slovenian before the English UI; Funded Journal still uses the Slovenian names */
-var SL_TAG={'Brez potrditve':'No confirmation','Prezgoden vstop':'Early entry','Premaknil SL':'Moved SL','Prezgoden izhod':'Early exit','Prevelik risk':'Risk too big','Proti HTF trendu':'Against HTF trend'},EN_TAG={};
-Object.keys(SL_TAG).forEach(function(k){EN_TAG[SL_TAG[k]]=k});
+/* tags were Slovenian before the English UI: translate old ones when they are read */
+var SL_TAG={'Brez potrditve':'No confirmation','Prezgoden vstop':'Early entry','Premaknil SL':'Moved SL','Prezgoden izhod':'Early exit','Prevelik risk':'Risk too big','Proti HTF trendu':'Against HTF trend'};
 function fixTags(t){if(t&&t.tags)t.tags=t.tags.map(function(x){return SL_TAG[x]||x});return t}
 function sum(a,f){return a.reduce(function(s,x){return s+(f?f(x):x)},0)}
 function pctl(a,p){if(!a.length)return 0;var b=a.slice().sort(function(x,y){return x-y});return b[Math.min(b.length-1,Math.max(0,Math.round(p*(b.length-1))))]}
@@ -73,7 +72,7 @@ function vOpt(T){var O=optimizer(T);if(!O.n)return'<p class="dim">What-if needs 
   var cell=function(c){var b=O.best===c;return'<td class="'+(b?'best ':'')+(c.tot>0?'pos':c.tot<0?'neg':'')+'"><b>'+(c.n?(c.tot>=0?'+':'')+c.tot.toFixed(1)+'R':'–')+'</b><small>'+(c.n?c.wr.toFixed(0)+' % · '+c.n:'')+'</small></td>'};
   return'<div class="acard"><h4>What if: a different stop and target on the same entries</h4><p class="dim">Every entry from this session was replayed on the real candles with a different SL (as multiples of your SL) and TP (in R). Your actual result: <b class="'+cls(O.actual)+'">'+(O.actual>=0?'+':'')+O.actual.toFixed(1)+'R</b> over '+O.n+' trades.</p>'+
     '<table class="opt"><tr><th>SL \\ TP</th>'+O.grid[0].map(function(c){return'<th>'+c.r+'R</th>'}).join('')+'</tr>'+O.grid.map(function(row){return'<tr><th>'+row[0].m+'× SL</th>'+row.map(cell).join('')+'</tr>'}).join('')+'</table>'+
-    (O.best?'<p class="ins1">Best combination: <b>SL '+O.best.m+'× yours</b> in <b>TP '+O.best.r+'R</b> → <b class="'+cls(O.best.tot)+'">'+(O.best.tot>=0?'+':'')+O.best.tot.toFixed(1)+'R</b> (win rate '+O.best.wr.toFixed(0)+' %). Careful: with few trades this can be luck.</p>':'')+'</div>'}
+    (O.best?'<p class="ins1">Best combination: <b>SL '+O.best.m+'× yours</b> and <b>TP '+O.best.r+'R</b> → <b class="'+cls(O.best.tot)+'">'+(O.best.tot>=0?'+':'')+O.best.tot.toFixed(1)+'R</b> (win rate '+O.best.wr.toFixed(0)+' %). Careful: with few trades this can be luck.</p>':'')+'</div>'}
 function vMonte(T){var M=monte(T);if(!M)return'<p class="dim">Monte Carlo needs at least 5 trades with R (with a stop loss).</p>';var ar=M.ar;
   var ch=S.ch,ddR=ch&&ar?ch.dd/ar:null,pf=ddR?M.dds.filter(function(d){return d>=ddR}).length/M.dds.length*100:null;
   return'<div class="agrid2"><div class="acard"><h4>Next 100 trades · 2000 simulations from your '+M.n+' R</h4>'+histSvg(M.fin,Math.floor(pctl(M.fin,.01)/5)*5,Math.ceil(pctl(M.fin,.99)/5)*5+5,5,520,150)+
@@ -162,7 +161,7 @@ function toJournal(T){if(!T.length){toast('No trades to export');return}
         var doc={date:d.toISOString().slice(0,10),time:p2(hh)+':'+p2(d.getUTCMinutes()),symbol:instName(),direction:t.side>0?'long':'short',session:hh>=18||hh<3?'Asia':hh<9?'London':'New York',setup:setup?setup.n:'',grade:gmap[t.grade]||'B',
           riskPct:t.sl0!=null?Math.round(Math.abs(t.entry-t.sl0)*t.qty*S.pv/S.bal0*10000)/100:0,rr:t.tp!=null&&t.sl0!=null&&t.entry!==t.sl0?Math.round(Math.abs(t.tp-t.entry)/Math.abs(t.entry-t.sl0)*100)/100:0,
           result:t.pnl>0?'win':t.pnl<0?'loss':'be',r:t.r!=null?Math.round(t.r*100)/100:0,pnl:Math.round(t.pnl*100)/100,followedPlan:!(t.tags&&t.tags.length),reason:t.note||'',lesson:'',
-          notes:'Backtest v Funded Replay · '+cleanName(S.name)+' · '+t.qty+' contr. · entry '+fp(t.entry)+' → exit '+fp(t.exit)+' ('+t.reason+')',mistakes:(fixTags(t).tags||[]).filter(function(x){return MISTAKES.indexOf(x)>=0}).map(function(x){return EN_TAG[x]||x}),confluences:[],ttype:'',accountId:acc,images:[],createdAt:t.rt||now,updatedAt:now};
+          notes:'Backtest in Funded Replay · '+cleanName(S.name)+' · '+t.qty+' contr. · entry '+fp(t.entry)+' → exit '+fp(t.exit)+' ('+t.reason+')',mistakes:(fixTags(t).tags||[]).filter(function(x){return MISTAKES.indexOf(x)>=0}),confluences:[],ttype:'',accountId:acc,images:[],createdAt:t.rt||now,updatedAt:now};
         var key='bt-'+sid+'-'+String(t.id).replace(/[^\w-]/g,'');
         return imgGet(S.id+':'+t.id).then(function(u){if(!u)return null;return fetch(u).then(function(r){return r.blob()}).then(function(b){var bid='loc_'+key;return put('blobs',bid,b).then(function(){doc.images=[{id:bid,caption:'Chart from Funded Replay'}]})})}).catch(function(){}).then(function(){return put('docs','trades/'+key,doc)})}).concat(jobs))
       .then(function(){db.close();toast('Sent to Funded Journal: '+T.length+' trades. Open the journal and pick the account Backtest · Funded Replay.')},function(e){db.close();toast('Sending failed: '+(e&&e.message||e))})}})}

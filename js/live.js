@@ -16,7 +16,7 @@ function beat(code,extra){var t0=Date.now(),row=Object.assign({code:code,player:
   return api('lobby_players?on_conflict=code,player',{method:'POST',body:row,prefer:'resolution=merge-duplicates,return=representation'}).then(function(r){var t1=Date.now(),x=r&&r[0];
     if(x&&x.seen_at&&t1-t0<RTT){RTT=t1-t0;OFF=Date.parse(x.seen_at)-(t0+t1)/2}return x})}
 function getRoom(code){return Promise.all([api('lobbies?code=eq.'+code),api('lobby_players?code=eq.'+code+'&order=pnl.desc,player.asc')]).then(function(a){return a[0][0]?{l:a[0][0],p:a[1]||[]}:null})}
-function dayLabel(key){var a=key.split('-'),d=new Date(Date.UTC(+a[0],+a[1]-1,+a[2]));return DN[d.getUTCDay()]+', '+(+a[2])+'. '+(+a[1])+'. '+a[0]}
+function dayLabel(key){if(!/^\d{4}-\d{2}-\d{2}$/.test(key))return'unknown day';var a=key.split('-'),d=new Date(Date.UTC(+a[0],+a[1]-1,+a[2]));return DN[d.getUTCDay()]+', '+(+a[2])+'. '+(+a[1])+'. '+a[0]}
 function online(p){return sNow()-Date.parse(p.seen_at)<FRESH}
 function mmss(ms){var s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+p2(s%60)}
 function shareUrl(code){return location.protocol==='file:'?code:location.origin+location.pathname+'?l='+code}
@@ -39,7 +39,7 @@ function openDaily(){
       '<div class="lg-l">Rooms waiting for players</div><div class="lv-rooms"><p class="dim">Loading …</p></div>');
     function rooms(){api('lobbies?start_at=is.null&created_at=gte.'+encodeURIComponent(new Date(Date.now()-3*3600e3).toISOString())+'&order=created_at.desc&limit=8').then(function(L){
         var box=md.querySelector('.lv-rooms');if(!box)return;
-        box.innerHTML=L.length?L.map(function(l){return'<button class="lg-mi" data-lj="'+l.code+'"><span class="lg-mn"><b>'+esc(l.host)+'’s room</b><small>'+dayLabel(l.day)+' · code '+l.code+'</small></span><span class="lg-ms go">Join</span></button>'}).join('')
+        box.innerHTML=L.length?L.map(function(l){return'<button class="lg-mi" data-lj="'+esc(l.code)+'"><span class="lg-mn"><b>'+esc(l.host)+'’s room</b><small>'+dayLabel(l.day)+' · code '+esc(l.code)+'</small></span><span class="lg-ms go">Join</span></button>'}).join('')
           :'<p class="dim">No open rooms right now. Create one and send the link to your friends.</p>'},function(){})}
     rooms();W.iv=setInterval(rooms,5000);
     md.addEventListener('click',function(e){var b=e.target.closest('[data-lv],[data-lj]');if(!b)return;
@@ -60,7 +60,7 @@ function joinRoom(code){LG.needName().then(function(n){if(!n)return;
   getRoom(code).then(function(R){if(!R){toast('No room with code '+code);return}
     var st=R.l.start_at?Date.parse(R.l.start_at):0,mine=R.p.filter(function(p){return p.player===me()})[0];
     if(mine&&mine.done||st&&sNow()>st+PREP+GAME_MS){closeW();G.openMatch(code);return}
-    var md=win('<div class="dhead"><b>'+esc(R.l.host)+'’s room</b><span class="lg-code" title="Room code">'+code+'</span><span class="hsp"></span><button class="hb" data-lx="1">'+ico('x')+'</button></div>'+
+    var md=win('<div class="dhead"><b>'+esc(R.l.host)+'’s room</b><span class="lg-code" title="Room code">'+esc(code)+'</span><span class="hsp"></span><button class="hb" data-lx="1">'+ico('x')+'</button></div>'+
       '<div class="lg-meta">'+dayLabel(R.l.day)+' · 2 min to mark levels, then 9:00–16:00 NY in 20 minutes · risk 1 % per trade · most R wins</div>'+
       '<div class="lv-state"></div><div class="lg-act lv-act"></div><div class="lv-two"><div><div class="lg-l">Players</div><div class="lv-pl"></div></div>'+
       '<div><div class="lg-l">Chat</div><div class="lv-log"></div>'+rxHtml()+'</div></div>');
@@ -146,7 +146,7 @@ function end(why){if(!L)return;clearInterval(L.iv);cancelAnimationFrame(L.raf);
   lsSet('mnqr-lv-'+code,{pnl:t.pnl,trades:t.trades,wins:t.wins,log:tlog()});lsSet('mnqr-lv-res-'+code,res);lsSet('mnqr-lv-room',null);
   send(true).then(function(){return LG.DB.submit(res)}).then(function(){lsSet('mnqr-lv-res-'+code,null)},function(e){if(e&&e.status===409)lsSet('mnqr-lv-res-'+code,null)});
   cleanup();G.showHome();results(code,day,t,why)}
-function results(code,day,t,why){var md=win('<div class="dhead"><b>Live challenge · results</b><span class="lg-code">'+code+'</span><span class="hsp"></span><button class="hb" data-lx="1">'+ico('x')+'</button></div>'+
+function results(code,day,t,why){var md=win('<div class="dhead"><b>Live challenge · results</b><span class="lg-code">'+esc(code)+'</span><span class="hsp"></span><button class="hb" data-lx="1">'+ico('x')+'</button></div>'+
     '<div class="lg-meta">That was <b>'+dayLabel(day)+'</b>'+(why==='left'?' · you left early':'')+'</div>'+
     '<div class="lv-you"><b class="mr-r '+(t.r>0?'pos':t.r<0?'neg':'')+'">'+fmtR(t.r)+'</b><span class="mr-p">'+money(t.pnl,1)+' · '+t.trades+' trades</span></div>'+
     '<div class="lg-l">Standings <small class="dim">· updates until everyone is done</small></div><div class="lv-fin"></div>'+
@@ -155,7 +155,7 @@ function results(code,day,t,why){var md=win('<div class="dhead"><b>Live challeng
   evStart(code);evLog();
   md.addEventListener('click',function(e){var b=e.target.closest('[data-lr2]');if(!b)return;if(b.dataset.lr2==='review'){closeW();review(code)}else{closeW();G.openMatch(code)}});
   var n=0;function f(){getRoom(code).then(function(R){if(!R||!W||W.md!==md)return;var P=R.p.slice().sort(function(a,b){return b.r-a.r||b.pnl-a.pnl});
-    md.querySelector('.lv-fin').innerHTML='<table class="lg-t"><tr><th></th><th>Player</th><th>R</th><th>Profit</th><th>Trades</th><th></th></tr>'+P.map(function(p,i){return'<tr class="'+(p.player===me()?'me':'')+'"><td class="rk">'+(i===0?'<span class="cr">1</span>':(i+1))+'</td><td class="pl">'+esc(p.player)+'</td><td class="'+cls(p.r)+' tr">'+fmtR(p.r)+'</td><td class="'+cls(p.pnl)+'">'+money(p.pnl,1)+'</td><td>'+p.trades+'</td><td class="dim">'+(p.done?'done':'playing')+'</td></tr>'}).join('')+'</table>';
+    md.querySelector('.lv-fin').innerHTML='<table class="lg-t"><tr><th></th><th>Player</th><th>R</th><th>Profit</th><th>Trades</th><th></th></tr>'+P.map(function(p,i){return'<tr class="'+(p.player===me()?'me':'')+'"><td class="rk">'+(i===0?'<span class="cr">1</span>':(i+1))+'</td><td class="pl">'+esc(p.player)+'</td><td class="'+cls(p.r)+' tr">'+fmtR(p.r)+'</td><td class="'+cls(p.pnl)+'">'+money(p.pnl,1)+'</td><td>'+esc(p.trades)+'</td><td class="dim">'+(p.done?'done':'playing')+'</td></tr>'}).join('')+'</table>';
     if(P.every(function(p){return p.done})||++n>120){clearInterval(W.iv)}},function(){})}
   f();W.iv=setInterval(f,3000);if(LG.renderLeague)setTimeout(LG.renderLeague,1500)}
 function leaveLive(){if(!L)return;uiConfirm('Leave the live challenge? Open trades are closed now and your result so far counts.','Leave').then(function(ok){if(ok&&L)end('left')})}
@@ -213,7 +213,7 @@ function rvPanel(){var d=$('rvp');if(!d){d=document.createElement('div');d.id='r
   d.innerHTML='<div class="rv-h"><div><span class="heye">Review</span><b>'+dayLabel(RV.day)+'</b></div><button class="mb-b ghost" data-rv="close">Close</button></div>'+
     '<p class="dim rv-t">Everyone’s trades are on the chart. Click a trade to jump to it, click a name to hide it.</p>'+
     RV.P.map(function(p,i){return'<div class="rv-p'+(p.on?'':' off')+'"><button class="rv-n" data-rvp="'+i+'"><i style="background:'+p.c+'"></i><b>'+esc(p.n)+'</b><span class="hsp"></span><span class="'+cls(p.r)+'">'+fmtR(p.r)+'</span></button>'+
-      (p.log.length?p.log.map(function(t){return'<button class="rv-tr" data-rvt="'+t.et+'"><span>'+hm(t.et)+'</span><span class="'+(t.s>0?'pos':'neg')+'">'+(t.s>0?'Long':'Short')+' '+t.q+'</span><span>'+fp(t.ep)+' → '+fp(t.xp)+'</span><span class="'+cls(t.r)+'">'+fmtR(t.r)+'</span></button>'}).join(''):'<div class="dim rv-none">No trades</div>')+'</div>'}).join('')}
+      (p.log.length?p.log.map(function(t){return'<button class="rv-tr" data-rvt="'+esc(t.et)+'"><span>'+hm(t.et)+'</span><span class="'+(t.s>0?'pos':'neg')+'">'+(t.s>0?'Long':'Short')+' '+esc(t.q)+'</span><span>'+fp(t.ep)+' → '+fp(t.xp)+'</span><span class="'+cls(t.r)+'">'+fmtR(t.r)+'</span></button>'}).join(''):'<div class="dim rv-none">No trades</div>')+'</div>'}).join('')}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#rvp [data-rv],#rvp [data-rvp],#rvp [data-rvt]');if(!b||!RV)return;
   if(b.dataset.rv){rvClose();return}
   if(b.dataset.rvp!=null){var p=RV.P[+b.dataset.rvp];p.on=!p.on;rvPanel();updMarkers(true);return}

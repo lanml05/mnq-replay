@@ -39,17 +39,17 @@ function blindFmt(on){if(!chart)return;var tf=function(t){var d=new Date(t*1000)
   SEC.forEach(function(sc){sc.ch.c.applyOptions({localization:{timeFormatter:on?tm:function(t){var d=new Date(t*1000);return d.getUTCDate()+'. '+(d.getUTCMonth()+1)+'. '+p2(d.getUTCHours())+':'+p2(d.getUTCMinutes())}},timeScale:{tickMarkFormatter:tm}})})}
 function blindIco(){$('bBlind').classList.toggle('on',!!(S&&S.blind))}
 function setBlind(on){if(!S)return;stop();if(on===!!S.blind)return;var real=null;
-  if(on){var off=q4((Math.random()<.5?-1:1)*(800+Math.random()*3200));shiftSession(off);S.blind={off:off,start:S.curT}}
+  if(on){var off=q4((Math.random()<.5?-1:1)*(DSYM==='gc'?150+Math.random()*600:800+Math.random()*3200));shiftSession(off);S.blind={off:off,start:S.curT}}
   else{var o=S.blind.off;shiftSession(-o);real=fmtWall(nowT(),SET.tz,true);delete S.blind}
   BC={};CACHE={};SRC=bars(S.src);cur=lowerBound(SRC,S.curT+1)-1;blindFmt(!!S.blind);fullRender(true);changed();blindIco();
   toast(on?'Blind mode: the date and real prices are hidden. Price movement is the same.':'Revealed: that was '+real+' (NY)')}
 G.setBlind=setBlind;
 $('bBlind').addEventListener('click',function(){if(!S)return;if(S.blind)uiConfirm('Reveal the date and real prices? This ends the blind session.','Reveal').then(function(ok){if(ok)setBlind(false)});else setBlind(true)});
-var _open=G.openSession;G.openSession=function(s){BC={};return _open.apply(this,arguments).then(function(r){blindFmt(!!(S&&S.blind));blindIco();if(S&&S.blind){fullRender(false)}if(S)layoutApply();return r})};
+var _open=G.openSession;G.openSession=function(s){BC={};return _open.apply(this,arguments).then(function(r){SEC.forEach(function(sc){sc.ch.s.applyOptions({priceFormat:{type:'price',precision:2,minMove:TICK}})});blindFmt(!!(S&&S.blind));blindIco();if(S&&S.blind){fullRender(false)}if(S)layoutApply();return r})};
 // clock, legend and session name never show the date in blind mode
 var _ui=G.ui;G.ui=function(){_ui.apply(this,arguments);if(!S||!S.blind)return;var day=Math.max(1,Math.round((tradeDay(nowT())-tradeDay(S.blind.start))+1)),w=fmtWall(nowT(),SET.tz);
   setH('clock','<span class="wd">Blind</span><b>Day '+day+'</b><b>'+w.split(' ').pop()+'</b><span class="tz">'+(SET.tz===NY?'NY':'CET')+'</span>');setT('sName','Blind session')};
-var _leg=G.legend;G.legend=function(p){_leg.apply(this,arguments);if(S&&S.blind){var e=$('legend');e.innerHTML=e.innerHTML.replace(/<span[^>]*>NAS100→MNQ<\/span>/,'')}};
+var _leg=G.legend;G.legend=function(p){_leg.apply(this,arguments);if(S&&S.blind){var e=$('legend');e.innerHTML=e.innerHTML.replace(/<span[^>]*>(NAS100|SPX500|XAUUSD)→M[A-Z]+<\/span>/,'')}};
 
 /* =================== SMOOTH INTRABAR PRICE =================== */
 // In "v živo" mode the next 1m bar forms smoothly (open → low/high → close), then it is revealed and processed as usual.
@@ -71,7 +71,7 @@ G.resizeOv=function(){var r=$('chart').getBoundingClientRect(),dpr=window.device
 function secChart(el){var c=LightweightCharts.createChart(el,{autoSize:true,layout:{background:{type:'solid',color:'#050608'},textColor:'#A1A7B4',fontFamily:'Geist,system-ui,sans-serif',fontSize:11},
     grid:{vertLines:{color:'#0E1116'},horzLines:{color:'#0E1116'}},rightPriceScale:{borderColor:'#1A1E26',scaleMargins:{top:.08,bottom:.08}},timeScale:{borderColor:'#1A1E26',timeVisible:true,secondsVisible:false,rightOffset:6,barSpacing:6},crosshair:{mode:0},
     localization:{priceFormatter:function(p){return p.toFixed(2)},timeFormatter:function(t){var d=new Date(t*1000);return d.getUTCDate()+'. '+(d.getUTCMonth()+1)+'. '+p2(d.getUTCHours())+':'+p2(d.getUTCMinutes())}}});
-  var s=c.addCandlestickSeries({upColor:'#2FCB8C',downColor:'#F2576B',borderVisible:false,wickUpColor:'#2FCB8C',wickDownColor:'#F2576B',priceFormat:{type:'price',precision:2,minMove:0.25}});if(G.chartOpts){c.applyOptions(G.chartOpts());s.applyOptions(G.seriesOpts())}return{c:c,s:s}}
+  var s=c.addCandlestickSeries({upColor:'#2FCB8C',downColor:'#F2576B',borderVisible:false,wickUpColor:'#2FCB8C',wickDownColor:'#F2576B',priceFormat:{type:'price',precision:2,minMove:TICK}});if(G.chartOpts){c.applyOptions(G.chartOpts());s.applyOptions(G.seriesOpts())}return{c:c,s:s}}
 function secData(tf){var T=SRC[cur][0],ck=keyOf(T,tf),base=bars(tf.base),end=lowerBound(base,T+1),start=Math.max(0,end-Math.ceil(1500*tf.s/(SRC_STEP[tf.base]||60)));
   var hist=agg(base.slice(start,end),tf,ck).slice(-1500),si=lowerBound(SRC,ck-(tf.id==='1D'?2*86400:0)),cb=null;
   for(var i=si;i<=cur;i++){var b=SRC[i];if(keyOf(b[0],tf)!==ck)continue;if(!cb)cb={key:ck,o:b[1],h:b[2],l:b[3],c:b[4],v:b[5]};else{cb.h=Math.max(cb.h,b[2]);cb.l=Math.min(cb.l,b[3]);cb.c=b[4]}}

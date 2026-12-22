@@ -19,8 +19,15 @@ function needName(){var n=lsGet('mnqr-name','');return n?Promise.resolve(n):askN
 
 /* ---------- backend: Supabase REST, or local test mode ---------- */
 function hdr(extra){var h={apikey:CFG.key,'Content-Type':'application/json'};if(/^eyJ/.test(CFG.key||''))h.Authorization='Bearer '+CFG.key;return Object.assign(h,extra||{})}
+/* Anyone can add rows to the shared league database, so nothing read from it is trusted:
+   rows with a strange code are dropped and number fields are forced to numbers. */
+var NUMS=['total_r','pnl','r','trades','wins','rounds','n','side','s','q','et','ep','xt','xp','id'];
+function clean(v){if(Array.isArray(v))return v.map(clean).filter(function(x){return x!==undefined});
+  if(!v||typeof v!=='object')return v;
+  if('code' in v&&!/^[A-Za-z0-9]{1,12}$/.test(String(v.code)))return undefined;
+  var o={};Object.keys(v).forEach(function(k){var x=v[k];o[k]=NUMS.indexOf(k)>=0&&x!=null&&typeof x!=='boolean'?(Number(x)||0):clean(x)});return o}
 function api(path,opt){opt=opt||{};return fetch(CFG.url.replace(/\/$/,'')+'/rest/v1/'+path,{method:opt.method||'GET',headers:hdr(opt.prefer?{Prefer:opt.prefer}:null),body:opt.body?JSON.stringify(opt.body):undefined})
-  .then(function(r){if(!r.ok)return r.text().then(function(t){var e=new Error(t||('HTTP '+r.status));e.status=r.status;throw e});return r.status===204||r.status===201&&opt.prefer==='return=minimal'?null:r.json()})}
+  .then(function(r){if(!r.ok)return r.text().then(function(t){var e=new Error(t||('HTTP '+r.status));e.status=r.status;throw e});return r.status===204||r.status===201&&opt.prefer==='return=minimal'?null:r.json().then(clean)})}
 var MK={get:function(k){return lsGet('mnqr-mock-'+k,[])},set:function(k,v){lsSet('mnqr-mock-'+k,v)}};
 var DB={
   create:function(m){if(!ONLINE){var L=MK.get('matches');m.created_at=new Date().toISOString();L.unshift(m);MK.set('matches',L);return Promise.resolve(m)}
@@ -149,11 +156,11 @@ function openMatch(code){Promise.all([DB.match(code),DB.results(code)]).then(fun
   var live=m.kind==='live',P=prog(code),T=totals(P.results),done=live||P.results.length>=m.days.length,mine=R.filter(function(x){return x.player===me()})[0];
   R.sort(function(x,y){return y.total_r-x.total_r||y.pnl-x.pnl});
   var cols=m.days.map(function(d,i){return'<th>D'+(i+1)+'</th>'}).join('');
-  var rows=R.map(function(x,i){var ds=(x.days||[]);return'<tr class="'+(x.player===me()?'me':'')+'"><td class="rk">'+(i===0?'<span class="cr">1</span>':(i+1))+'</td><td class="pl">'+esc2(x.player)+'</td><td class="'+cls(x.total_r)+' tr">'+fmtR(x.total_r)+'</td><td class="'+cls(x.pnl)+'">'+money(x.pnl,1)+'</td><td>'+x.trades+'/'+m.days.length+'</td>'+
+  var rows=R.map(function(x,i){var ds=(x.days||[]);return'<tr class="'+(x.player===me()?'me':'')+'"><td class="rk">'+(i===0?'<span class="cr">1</span>':(i+1))+'</td><td class="pl">'+esc2(x.player)+'</td><td class="'+cls(x.total_r)+' tr">'+fmtR(x.total_r)+'</td><td class="'+cls(x.pnl)+'">'+money(x.pnl,1)+'</td><td>'+esc2(x.trades)+'/'+m.days.length+'</td>'+
       m.days.map(function(d,j){var y=ds[j];return'<td class="dd '+(y?cls(y.r):'')+'">'+(y?(y.n?(+y.r).toFixed(1):'·'):'')+'</td>'}).join('')+'</tr>'}).join('');
-  var you=live?(mine?'<div class="lg-you">Your result <b class="'+cls(mine.total_r)+'">'+fmtR(mine.total_r)+'</b> · '+money(mine.pnl,1)+' · '+mine.trades+' trades</div>':''):done?'<div class="lg-you">Your result <b class="'+cls(T.r)+'">'+fmtR(T.r)+'</b> · '+money(T.pnl,1)+' · '+T.n+' trades'+(P.submitted||mine?'':' · <span class="neg">not sent yet</span>')+'</div>'
+  var you=live?(mine?'<div class="lg-you">Your result <b class="'+cls(mine.total_r)+'">'+fmtR(mine.total_r)+'</b> · '+money(mine.pnl,1)+' · '+esc2(mine.trades)+' trades</div>':''):done?'<div class="lg-you">Your result <b class="'+cls(T.r)+'">'+fmtR(T.r)+'</b> · '+money(T.pnl,1)+' · '+T.n+' trades'+(P.submitted||mine?'':' · <span class="neg">not sent yet</span>')+'</div>'
     :'<div class="lg-you">'+(P.results.length?'You played '+P.results.length+' of '+m.days.length+' days · '+fmtR(T.r):'You haven’t played this match yet')+'</div>';
-  var md=modal('<div class="dhead"><b>'+esc2(m.name)+'</b><span class="lg-code" title="Match code">'+code+'</span><span class="hsp"></span><button class="hb" data-lx="1">'+ico('x')+'</button></div>'+
+  var md=modal('<div class="dhead"><b>'+esc2(m.name)+'</b><span class="lg-code" title="Match code">'+esc2(code)+'</span><span class="hsp"></span><button class="hb" data-lx="1">'+ico('x')+'</button></div>'+
     '<div class="lg-meta">'+(live?'Live daily challenge · everyone played the same day at the same time in 20 minutes · score in R':m.days.length+' days · 5 minutes per day to take one trade · blind · score in R')+(m.created_by?' · by '+esc2(m.created_by):'')+'</div>'+you+
     '<div class="lg-act">'+(live&&R.length&&G.reviewLive?'<button class="hbig" data-lrv="1">'+ico('play')+'Review the day</button>':'')+(done?'':'<button class="hbig" data-lp="1">'+ico('play')+(P.results.length?'Continue match':'Play match')+'</button>')+
       '<button class="hsec" data-ls="1">'+ico('send')+'Copy invite link</button><button class="hsec" data-lr="1">Refresh</button></div>'+
@@ -180,16 +187,16 @@ function newMatch(){needName().then(function(n){if(!n)return;var md=modal('<div 
 function joinMatch(){G.uiPrompt('Match code or invite link','e.g. K7QX2M').then(function(v){if(!v)return;var m=/([A-Z2-9]{6})\s*$/i.exec(v.trim())||/[?&]m=([A-Z2-9]{6})/i.exec(v);if(!m){toast('That isn’t a match code');return}openMatch(m[1].toUpperCase())})}
 
 /* ---------- league on the start page ---------- */
-function season(R){var by={},pl={};R.forEach(function(x){(by[x.code]=by[x.code]||[]).push(x)});
+function season(R){var by=Object.create(null),pl=Object.create(null);R.forEach(function(x){(by[x.code]=by[x.code]||[]).push(x)});
   Object.keys(by).forEach(function(c){var L=by[c].sort(function(a,b){return b.total_r-a.total_r||b.pnl-a.pnl});L.forEach(function(x,i){var p=pl[x.player]=pl[x.player]||{n:x.player,pts:0,r:0,pnl:0,m:0,w:0};
     p.m++;p.r+=x.total_r;p.pnl+=x.pnl;if(L.length>1){p.pts+=[3,2,1][i]||0;if(i===0)p.w++}})});
   return Object.keys(pl).map(function(k){return pl[k]}).sort(function(a,b){return b.pts-a.pts||b.r-a.r})}
 function renderLeague(){var host=$('lgHome');if(!host)return;
-  Promise.all([DB.matches(),DB.results()]).then(function(a){var Ms=a[0]||[],R=a[1]||[],S2=season(R),byC={};R.forEach(function(x){(byC[x.code]=byC[x.code]||[]).push(x)});
+  Promise.all([DB.matches(),DB.results()]).then(function(a){var Ms=a[0]||[],R=a[1]||[],S2=season(R),byC=Object.create(null);R.forEach(function(x){(byC[x.code]=byC[x.code]||[]).push(x)});
     var st=S2.length?'<table class="lg-s"><tr><th></th><th>Player</th><th title="3 for a match win, 2 for second, 1 for third">Pts</th><th>Wins</th><th>R</th><th>Matches</th></tr>'+S2.slice(0,10).map(function(p,i){return'<tr class="'+(p.n===me()?'me':'')+'"><td class="rk">'+(i===0?'<span class="cr">1</span>':(i+1))+'</td><td class="pl">'+esc2(p.n)+'</td><td><b>'+p.pts+'</b></td><td>'+p.w+'</td><td class="'+cls(p.r)+'">'+fmtR(p.r)+'</td><td>'+p.m+'</td></tr>'}).join('')+'</table>'
       :'<p class="dim">No results yet. Create a match and send the code to your friends.</p>';
     var ml=Ms.length?Ms.slice(0,8).map(function(m){var L=(byC[m.code]||[]).sort(function(a,b){return b.total_r-a.total_r}),P=prog(m.code),live=m.kind==='live',mine=L.filter(function(x){return x.player===me()})[0],done=live?!!mine:P.results.length>=m.days.length,lead=L[0];
-        return'<button class="lg-mi" data-lo="'+m.code+'"><span class="lg-mn"><b>'+esc2(m.name)+'</b><small>'+(live?'Live · 1 day':m.days.length+' days')+' · '+L.length+' played'+(lead?' · leader '+esc2(lead.player)+' '+fmtR(lead.total_r):'')+'</small></span>'+
+        return'<button class="lg-mi" data-lo="'+esc2(m.code)+'"><span class="lg-mn"><b>'+esc2(m.name)+'</b><small>'+(live?'Live · 1 day':m.days.length+' days')+' · '+L.length+' played'+(lead?' · leader '+esc2(lead.player)+' '+fmtR(lead.total_r):'')+'</small></span>'+
           '<span class="lg-ms '+(live?(mine?cls(mine.total_r):''):done?cls(totals(P.results).r):'go')+'">'+(live?(mine?fmtR(mine.total_r):'Live'):done?fmtR(totals(P.results).r):P.results.length?'Continue':'Play')+'</span></button>'}).join('')
       :'<p class="dim">No matches yet.</p>';
     host.querySelector('.lg-body').innerHTML='<div class="hcard2"><div class="hct2"><span class="heye">Season table</span><span class="hmini">3 · 2 · 1 points per match</span></div>'+st+'</div>'+

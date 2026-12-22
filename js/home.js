@@ -21,7 +21,7 @@ function dailyPick(){var x=MNQ.idx&&MNQ.idx['1m'];if(!x)return null;var seed=+dk
   for(var i=0;i<60;i++){var t=x.from+5*86400+r()*(x.to-x.from-8*86400),d=new Date((t+off(t,NY))*1000),w=d.getUTCDay();if(w>0&&w<6&&!gapDay(d))return{y:d.getUTCFullYear(),m:d.getUTCMonth()+1,d:d.getUTCDate(),w:w}}return null}
 function startDay(y,m,d,hh,mm,name,tries){var start=wallToUtc(y,m,d,hh,mm,NY),src=pickSrc(start);if(!src){toast('No data for that day');return}
   loadFor(start).then(function(){var B=bars(src),k=lowerBound(B,start);if(k>=B.length||B[k][0]>start+3*3600){toast('That day was a holiday, pick another');return}
-    var s={id:uid(),name:name,start:start,curT:start-1,src:src,bal0:50000,pv:lsGet('mnqr-sym','nq')==='es'?5:2,comm:0.5,spread:0.25,slip:0,daily:null,maxdd:null,positions:[],orders:[],trades:[],drawings:[],tf:null};
+    var s={id:uid(),name:name,start:start,curT:start-1,src:src,bal0:50000,pv:homeInst().pv,comm:0.5,spread:homeInst().tick,slip:0,daily:null,maxdd:null,positions:[],orders:[],trades:[],drawings:[],tf:null};
     openSession(s).then(function(){if(S)hideHome()})})}
 G.startDay=startDay;G.dailyPick=dailyPick;
 // sessions made before the app was in English keep their old names: rename them once
@@ -86,13 +86,13 @@ function weekBars(D){var by={},now=new Date();D.forEach(function(x){x.s.trades.f
 G.renderHome=function(){var D=sessData(),last=lsGet('mnqr-last',null),L=D.filter(function(x){return x.m.id===last})[0]||D[0],A=allStats(D),idx=MNQ.idx||{},now=new Date(),h='';
   var st=streak(),dp=dailyPick(),i1=idx['1m'];
   h+='<canvas id="hbg"></canvas><div class="hfade"></div><div class="hwrap2">';
-  h+='<div class="hnav"><div class="hbrand"><i>'+ico('logo')+'</i><div><b>Funded Replay</b><span>Backtest trainer · Micro Nasdaq</span></div></div><div class="hsp"></div>'+
+  h+='<div class="hnav"><div class="hbrand"><i>'+ico('logo')+'</i><div><b>Funded Replay</b><span>Backtest trainer · Micro futures</span></div></div><div class="hsp"></div>'+
     (i1?'<span class="hpill"><i></i>Data to '+dshort(i1.to)+'</span>':'')+
     '<label class="hbtn" title="Import backup">'+ico('ul')+'<input type="file" id="hImp" accept=".json" hidden></label><button class="hbtn" id="hExp" title="Export everything (backup)">'+ico('dl')+'</button><button class="hbtn" id="hSettings" title="Settings">'+ico('gear')+'</button></div>';
   // hero
-  h+='<div class="hhero"><div class="hh1"><span class="heye">'+DAYN[now.getDay()]+', '+now.getDate()+'. '+MON[now.getMonth()]+'</span><h1>'+greet()+(G.pName&&G.pName()?', '+esc(G.pName()):'')+'.</h1><p>Every replay day is one more day of experience. Consistency beats the perfect setup.</p>'+
-    '<div class="hact">'+(L?'<button class="hbig" data-hopen="'+L.s.id+'">'+ico('play')+'Continue session</button>':'<button class="hbig" data-hq="random">'+ico('dice')+'Start a random day</button>')+
-    '<button class="hsec" data-hq="random">'+ico('dice')+'Random day</button><button class="hsec" data-hq="date">'+ico('cal')+'Pick a date</button><button class="hsec" data-hq="ch">'+ico('target')+'Prop challenge</button></div></div>';
+  h+='<div class="hhero"><div class="hh1"><span class="heye">'+DAYN[now.getDay()]+', '+MON[now.getMonth()]+' '+now.getDate()+'</span><h1>'+greet()+(G.pName&&G.pName()?', '+esc(G.pName()):'')+'.</h1><p>Every replay day is one more day of experience. Consistency beats the perfect setup.</p>'+
+    '<div class="hact">'+(L?'<button class="hbig" data-hopen="'+L.s.id+'">'+ico('play')+'Continue session</button><button class="hsec" data-hq="random">'+ico('dice')+'Random day</button>':'<button class="hbig" data-hq="random">'+ico('dice')+'Start a random day</button>')+
+    '<button class="hsec" data-hq="date">'+ico('cal')+'Pick a date</button><button class="hsec" data-hq="ch">'+ico('target')+'Prop challenge</button></div></div>';
   if(L){var s=L.s,pnl=s.trades.reduce(function(a,t){return a+t.pnl},0),wr=winRate(s.trades),chs=s.ch?s.ch.status:null;
     h+='<div class="hlast" data-hopen="'+s.id+'"><div class="hlt"><span class="heye">Continue where you left off</span>'+(chs?'<span class="chb '+(chs==='passed'?'ok':chs==='failed'?'bad':'')+'">'+(chs==='passed'?'PASSED':chs==='failed'?'FAILED':'CHALLENGE')+'</span>':'')+'</div>'+
       '<b class="hln">'+esc(cleanName(s.name))+'</b><span class="hld">'+fmtWall(s.curT+(SRC_STEP[s.src]||60),NY,true)+' NY</span>'+
@@ -113,12 +113,12 @@ G.renderHome=function(){var D=sessData(),last=lsGet('mnqr-last',null),L=D.filter
   h+=D.length?'<div class="hsess2">'+D.map(function(x,i){var s=x.s,pnl=s.trades.reduce(function(a,t){return a+t.pnl},0),wr=winRate(s.trades),chs=s.ch?s.ch.status:null,lt=s.trades.slice().reverse().filter(function(t){return t.img})[0];
       return'<div class="hsc" data-kind="'+(s.ch?'ch':'free')+'" style="animation-delay:'+(i*40)+'ms"><div class="hth" data-sid="'+s.id+'" data-tid="'+(lt?lt.id:'')+'">'+spark(s.trades,s.bal0,300,90)+'</div>'+
         '<div class="hsb"><div class="hsn"><b>'+esc(cleanName(s.name))+'</b>'+(chs?'<span class="chb '+(chs==='passed'?'ok':chs==='failed'?'bad':'')+'">'+(chs==='passed'?'PASSED':chs==='failed'?'FAILED':'CHALLENGE')+'</span>':'')+'</div>'+
-        '<span class="hsd">'+fmtWall(s.curT+(SRC_STEP[s.src]||60),NY,true)+' NY · '+s.src+(s.pv===20?' · NQ':'')+'</span>'+
+        '<span class="hsd">'+fmtWall(s.curT+(SRC_STEP[s.src]||60),NY,true)+' NY · '+s.src+(s.pv!==2&&INST[s.pv]?' · '+INST[s.pv].n:'')+'</span>'+
         '<div class="hss"><span>'+s.trades.length+' trades</span><span>'+(wr!=null?wr+' % win':'–')+'</span><b class="'+cls(pnl)+'">'+money(pnl,1)+'</b></div>'+
         '<div class="hsa"><button class="hsec acc" data-hopen="'+s.id+'">'+ico('play')+'Continue</button><button class="hbtn" data-hdel="'+s.id+'" title="Delete session">'+ico('trash')+'</button></div></div></div>'}).join('')+'</div>'
-    :'<div class="hempty2">'+ico('chart')+'<b>No sessions yet</b><span>Click Random day above to start.</span></div>';
+    :'<div class="hempty2">'+ico('chart')+'<b>No sessions yet</b><span>Start a random day above.</span></div>';
   var lb=lsGet('mnqr-lastbackup',0),ago=lb?Math.floor((Date.now()-lb)/86400000):null;
-  h+='<div class="hfoot">'+(i1?'<span>1m candles from <b>'+dshort(i1.from)+'</b> to <b>'+dshort(i1.to)+'</b>'+(i1.realFrom?' · real MNQ from '+dshort(i1.realFrom)+', before that Nasdaq-100 shifted to MNQ':'')+' · updated '+new Date(idx.updated*1000).toLocaleString('en-US',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})+'</span>':'')+
+  h+='<div class="hfoot">'+(i1?'<span>1m candles from <b>'+dshort(i1.from)+'</b> to <b>'+dshort(i1.to)+'</b>'+(i1.realFrom?' · real '+SYMS[DSYM].micro+' from '+dshort(i1.realFrom)+', before that '+SYMS[DSYM].spot+' shifted to '+SYMS[DSYM].micro:'')+' · updated '+new Date(idx.updated*1000).toLocaleString('en-US',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})+'</span>':'')+
     '<span class="'+(D.length&&(!lb||ago>=7)?'hwarn':'')+'">'+(lb?'Last backup '+(ago===0?'less than a day':ago+' days'):'You haven’t made a backup yet')+' · <button class="hlink" id="hExp2">Export now</button></span></div>';
   h+='</div>';
   $('home').innerHTML=h;countUp($('home'));bgStart();

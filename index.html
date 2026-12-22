@@ -557,7 +557,7 @@ header,#side,#bottom{background:var(--panel)}
     <div class="hint" style="align-self:end">Back up all sessions from the start page.</div>
   </div>
   <div class="hint" id="dataInfo"></div>
-  <div class="hint">Data: Yahoo Finance, MNQ=F (continuous contract). Older 1m history (label <b style="color:#E4B24C">NAS100→MNQ</b>): Dukascopy Nasdaq-100 1m, each day shifted to the MNQ price level. The movement is the same, the price can differ by a few points. Update them with the desktop shortcut or with <kbd>python fetch_mnq.py</kbd>. 1m data is available for the last ~30 days and keeps growing with every update.</div>
+  <div class="hint">Data: Yahoo Finance continuous contracts (MNQ, MES, MGC). Older 1m history (labels <b style="color:#E4B24C">NAS100→MNQ</b>, SPX500→MES, XAUUSD→MGC): Dukascopy Nasdaq-100, S&amp;P 500 and spot gold 1m, each day shifted to the futures price level. The movement is the same, the price can differ by a few points. Update them with the desktop shortcut or with <kbd>python fetch_mnq.py</kbd>. 1m data is available for the last ~30 days and keeps growing with every update.</div>
   <div style="display:flex;gap:8px"><button class="btn on" id="bSaveSettings">Save</button></div>
 </div></div>
 
@@ -595,7 +595,12 @@ function monthOf(t){var d=new Date(t*1000);return d.getUTCFullYear()+'-'+p2(d.ge
 /* ---------- helpers ---------- */
 function p2(n){return(n<10?'0':'')+n}
 function $(id){return document.getElementById(id)}
-function q4(x){return Math.round(x*4)/4}
+// instruments: point value -> contract; tick size and data folder per market
+var TICK=0.25,DSYM='nq';
+var INST={2:{n:'MNQ',sym:'nq'},20:{n:'NQ',sym:'nq'},5:{n:'MES',sym:'es'},50:{n:'ES',sym:'es'},10:{n:'MGC',sym:'gc'}};
+var SYMS={nq:{pv:2,tick:0.25,sl:20,tp:40,micro:'MNQ',spot:'Nasdaq-100',tag:'NAS100→MNQ'},es:{pv:5,tick:0.25,sl:20,tp:40,micro:'MES',spot:'S&P 500',tag:'SPX500→MES'},gc:{pv:10,tick:0.1,sl:4,tp:8,micro:'MGC',spot:'spot gold',tag:'XAUUSD→MGC'}};
+function homeInst(){return SYMS[lsGet('mnqr-sym','nq')]||SYMS.nq}
+function q4(x){return Math.round(Math.round(x/TICK)*TICK*100)/100}   // round to the instrument's tick
 function fp(x){return x==null?'–':x.toFixed(2)}
 function money(x,sign){if(x==null||isNaN(x))return'–';var s=(x<0?'−':sign&&x>0?'+':'')+'$'+Math.abs(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});return s}
 function cls(x){return x>0?'pos':x<0?'neg':''}
@@ -608,7 +613,7 @@ function wallToUtc(y,m,d,hh,mm,tz){var w=Date.UTC(y,m-1,d,hh,mm)/1000,u=w-off(w,
 var DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function fmtWall(t,tz,withDay){var w=new Date((t+off(t,tz))*1000);return (withDay?DAYS[w.getUTCDay()]+' ':'')+w.getUTCDate()+'. '+(w.getUTCMonth()+1)+'. '+w.getUTCFullYear()+' '+p2(w.getUTCHours())+':'+p2(w.getUTCMinutes())}
 function uiConfirm(msg,ok,danger){return new Promise(function(res){var m=document.createElement('div');m.className='modal cfm';
-  m.innerHTML='<div class="box cbox"><p>'+esc(msg).replace(/\n/g,'<br>')+'</p><div class="cbtns"><button class="btn" data-n="1">Cancel</button><button class="btn '+(danger?'danger':'on')+'" data-y="1">'+esc(ok||'V redu')+'</button></div></div>';
+  m.innerHTML='<div class="box cbox"><p>'+esc(msg).replace(/\n/g,'<br>')+'</p><div class="cbtns"><button class="btn" data-n="1">Cancel</button><button class="btn '+(danger?'danger':'on')+'" data-y="1">'+esc(ok||'OK')+'</button></div></div>';
   document.body.appendChild(m);var y=m.querySelector('[data-y]');setTimeout(function(){y.focus()},20);
   function done(v){m.remove();document.removeEventListener('keydown',kd,true);res(v)}
   function kd(e){if(e.key==='Escape'){e.stopPropagation();e.preventDefault();done(false)}else if(e.key==='Enter'){e.stopPropagation();e.preventDefault();done(true)}}
@@ -686,7 +691,7 @@ function pushSrc(b){ // incremental chart update for one new source bar
 }
 function legend(p){var b=null,li=CT.length-1;if(p&&p.time!=null){li=lowerBound2(CT,p.time)}if(p&&p.seriesData){b=p.seriesData.get(cs)}if(!b&&curBar)b=toSeries(curBar);if(!b){setH('legend','');return}
   var ch=b.close-b.open,c=ch>=0?'pos':'neg';
-  setH('legend','<b>'+instName()+' · '+TF.id+'</b><span>O <i class="'+c+'">'+fp(b.open)+'</i></span><span>H <i class="'+c+'">'+fp(b.high)+'</i></span><span>L <i class="'+c+'">'+fp(b.low)+'</i></span><span>C <i class="'+c+'">'+fp(b.close)+'</i></span><span class="'+c+'">'+(ch>=0?'+':'')+ch.toFixed(2)+'</span>'+(MNQ.idx&&MNQ.idx['1m']&&MNQ.idx['1m'].realFrom&&S&&nowT()<MNQ.idx['1m'].realFrom?'<span title="Nasdaq-100 1m (Dukascopy), shifted to the MNQ price" style="color:#E4B24C">NAS100→MNQ</span>':'')+indLegend(li));
+  setH('legend','<b>'+instName()+' · '+TF.id+'</b><span>O <i class="'+c+'">'+fp(b.open)+'</i></span><span>H <i class="'+c+'">'+fp(b.high)+'</i></span><span>L <i class="'+c+'">'+fp(b.low)+'</i></span><span>C <i class="'+c+'">'+fp(b.close)+'</i></span><span class="'+c+'">'+(ch>=0?'+':'')+ch.toFixed(2)+'</span>'+(MNQ.idx&&MNQ.idx['1m']&&MNQ.idx['1m'].realFrom&&S&&nowT()<MNQ.idx['1m'].realFrom?'<span title="'+SYMS[DSYM].spot.replace('&','&amp;')+' 1m (Dukascopy), shifted to the '+SYMS[DSYM].micro+' price" style="color:#E4B24C">'+SYMS[DSYM].tag+'</span>':'')+indLegend(li));
 }
 
 /* ---------- trading engine ---------- */
@@ -695,7 +700,7 @@ function SPR(){return S&&S.spread||0}function SLP(){return S&&S.slip||0}
 function ask(){var p=price();return p==null?null:q4(p+SPR())}
 function mktExit(side){var p=price();return side>0?q4(p-SLP()):q4(p+SPR()+SLP())}  // closing a long sells at the bid, a short buys at the ask
 function markPx(side){var p=price();return side>0?p:p+SPR()}
-function instName(){return S&&S.pv===20?'NQ':'MNQ'}
+function instName(){return S&&INST[S.pv]?INST[S.pv].n:'MNQ'}
 function hpush(p,k,v){var H=p[k]||(p[k]=[]),t=nowT();if(H.length&&H[H.length-1][0]===t)H[H.length-1][1]=v;else H.push([t,v]);if(H.length>60)H.splice(1,H.length-60)}
 function nowT(){return cur>=0?SRC[cur][0]+SRC_STEP[S.src]:0}
 function pnlOf(side,entry,exit,qty){return(exit-entry)*side*qty*S.pv}
@@ -1129,13 +1134,13 @@ function openSession(s){stop();return loadFor(s.curT).then(function(){S=s;S.draw
   cur=lowerBound(SRC,S.curT+1)-1;if(cur<0){toast('No data for that day');S=null;return}
   var allowed=TFS.filter(function(t){return t.s>=SRC_STEP[S.src]&&MNQ.idx[t.base]});
   if(!S.tf||!allowed.some(function(t){return t.id===S.tf}))S.tf=allowed[S.src==='1m'?2:0].id;TF=TFM[S.tf];
-  $('sName').textContent=S.name;$('instName').textContent=S.pv===20?'NQ':'MNQ';
+  $('sName').textContent=S.name;$('instName').textContent=instName();
   tfButtons();fullRender(false);saveSession();$('mSessions').classList.add('hide');hideHome();sel=null;drawUI()})}
 function newSession(){var name=$('nName').value.trim()||'Session '+(listSessions().length+1),d=$('nDate').value,tm=$('nTime').value||'08:00';
   if(!d){toast('Pick a date');return}var a=d.split('-'),b=tm.split(':');var t=wallToUtc(+a[0],+a[1],+a[2],+b[0],+b[1],NY);
   var src=pickSrc(t);if(!src){toast('No data for that date');return}
   var s={id:uid(),name:name,start:t,curT:t-1,src:src,bal0:+$('nBal').value||50000,pv:+$('nInst').value,comm:Math.max(0,+$('nComm').value||0),
-    daily:num($('nDaily').value),maxdd:num($('nMaxDD').value),spread:$('nSpread')?Math.max(0,+$('nSpread').value||0)*0.25:0.25,slip:$('nSlip')?Math.max(0,+$('nSlip').value||0)*0.25:0,positions:[],orders:[],trades:[],drawings:[],tf:null};
+    daily:num($('nDaily').value),maxdd:num($('nMaxDD').value),spread:$('nSpread')?Math.max(0,+$('nSpread').value||0)*TICK:TICK,slip:$('nSlip')?Math.max(0,+$('nSlip').value||0)*TICK:0,positions:[],orders:[],trades:[],drawings:[],tf:null};
   if(NMODE==='ch'){var tg=num($('cTarget').value),dd=num($('cDD').value);if(!tg||!dd){toast('Enter a profit target and max drawdown');return}
     s.daily=null;s.maxdd=null;s.ch={preset:$('cPreset').value,target:tg,dd:dd,ddType:$('cDDType').value,daily:num($('cDaily').value)||0,dayAct:$('cDayAct').value,minDays:+$('cMinDays').value||0,cons:num($('cCons').value)||0,maxQty:num($('cMaxQty').value)||0,
       status:'active',peak:s.bal0,floor:$('cDDType').value==='static'?s.bal0-dd:s.bal0-dd,lockDay:null,lastDay:null};if(!$('nName').value.trim())s.name='Challenge '+(listSessions().length+1)}
@@ -1149,7 +1154,7 @@ function renderSessions(){var L=listSessions(),box=$('slist');
   box.innerHTML=L.length?L.map(function(x){return'<div class="sitem"><div><b>'+esc(x.name)+'</b><span>'+(x.ch?(x.ch==='passed'?'passed · ':x.ch==='failed'?'failed · ':'🎯 challenge · '):'')+fmtWall(x.curT+(SRC_STEP[x.src]||60),NY,true)+' NY · '+x.n+' trades · <i class="'+cls(x.pnl)+'">'+money(x.pnl,1)+'</i> · '+x.src+'</span></div><button class="btn on" data-open="'+x.id+'">Continue</button><button class="btn" data-del="'+x.id+'" title="Delete">'+ico('trash')+'</button></div>'}).join(''):'<div class="hint">No sessions yet. Create the first one below.</div>';
   var idx=MNQ.idx;if(idx&&idx['1h']){var mn=new Date((idx['1h'].from+2*86400)*1000).toISOString().slice(0,10),mx=new Date((idx['1h'].to-86400)*1000).toISOString().slice(0,10);
     $('nDate').min=mn;$('nDate').max=mx;if(!$('nDate').value)$('nDate').value=mx;
-    $('nHint').innerHTML='Replay precision: <b>1m</b> from '+dshort(idx['1m'].from+86400)+' · <b>5m</b> from '+dshort(idx['5m'].from+86400)+' · <b>1h</b> from '+dshort(idx['1h'].from+86400)+'. To '+dshort(idx['1m'].realFrom||idx['1m'].from)+' 1m candles are Nasdaq-100 (Dukascopy) shifted to the MNQ price, after that real MNQ.'}}
+    $('nHint').innerHTML='Replay precision: <b>1m</b> from '+dshort(idx['1m'].from+86400)+' · <b>5m</b> from '+dshort(idx['5m'].from+86400)+' · <b>1h</b> from '+dshort(idx['1h'].from+86400)+'. To '+dshort(idx['1m'].realFrom||idx['1m'].from)+' 1m candles are '+SYMS[DSYM].spot+' (Dukascopy) shifted to the '+SYMS[DSYM].micro+' price, after that real '+SYMS[DSYM].micro+'.'}}
 function dshort(t){var d=new Date(t*1000);return d.getUTCDate()+'. '+(d.getUTCMonth()+1)+'. '+d.getUTCFullYear()}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 
@@ -1516,7 +1521,7 @@ function boxLabel(lines,x,y,bg,fg,fs){ctx.save();ctx.setLineDash([]);ctx.font='6
 function smallLabel(txt,x,y,bg){boxLabel([txt],x,y,bg,ink(bg),9.5)}
 function axisTag(p,bg){var W=plotW(),y=pToY(p);if(y==null)return;ctx.save();ctx.setLineDash([]);ctx.font='600 10.5px Geist,system-ui,sans-serif';var t=fp(p),w=ctx.measureText(t).width+10;
   ctx.fillStyle=bg;ctx.beginPath();ctx.roundRect?ctx.roundRect(W-w-2,y-8,w,16,3):ctx.rect(W-w-2,y-8,w,16);ctx.fill();ctx.fillStyle=ink(bg);ctx.fillText(t,W-w+3,y+4);ctx.restore()}
-function fmtQ(q){return(Math.round(q*100)/100).toString().replace('.',',')}
+function fmtQ(q){return(Math.round(q*100)/100).toString()}
 function drawPos(d,X,Y,isSel,hov){var I=posInfo(d),s=d.k==='long'?1:-1,xe=X[0],xr=tToX(d.t2),ye=Y[0],ys=pToY(I.sl),yt=pToY(I.tp);if(xr==null||ys==null||yt==null)return;
   var tc=d.tc||'#2FCB8C',sc=d.sc||'#F2576B',to=d.to!=null?d.to:.2,so=d.so!=null?d.so:.2;ctx.setLineDash([]);
   ctx.fillStyle=rgba(tc,to);ctx.fillRect(xe,Math.min(ye,yt),xr-xe,Math.abs(yt-ye));
@@ -1527,7 +1532,7 @@ function drawPos(d,X,Y,isSel,hov){var I=posInfo(d),s=d.k==='long'?1:-1,xe=X[0],x
       ctx.strokeStyle='#d1d4dc';ctx.lineWidth=1;ctx.setLineDash([4,3]);line(xe,ye,xo,yo);ctx.setLineDash([])}}
   ctx.strokeStyle=d.c&&d.c!=='#A1A7B4'?d.c:'#787b86';ctx.lineWidth=d.w||1;ctx.setLineDash(dash(d.ls));line(xe,ye,xr,ye);ctx.setLineDash([]);
   var dragging=drag&&drag.d===d;
-  if(!dragging&&(d.stats===true||isSel||hov)){var mid=(xe+xr)/2,fs=d.tfs||10,fg=d.txc||'#ffffff',tk=function(p){return Math.round(p*4)},pc=function(p){return(p/I.e*100).toFixed(3).replace('.',',')};
+  if(!dragging&&(d.stats===true||isSel||hov)){var mid=(xe+xr)/2,fs=d.tfs||10,fg=d.txc||'#ffffff',tk=function(p){return Math.round(p/TICK)},pc=function(p){return(p/I.e*100).toFixed(3)};
     var tl=d.compact?['Target: '+I.tpp.toFixed(2)+', '+tk(I.tpp)]:['Target: '+I.tpp.toFixed(2)+' ('+pc(I.tpp)+'%) '+tk(I.tpp)+', Amount: '+money(I.acct+I.tpp*I.q*I.lot)];
     var sl=d.compact?['Stop: '+I.slp.toFixed(2)+', '+tk(I.slp)]:['Stop: '+I.slp.toFixed(2)+' ('+pc(I.slp)+'%) '+tk(I.slp)+', Amount: '+money(I.acct-I.slp*I.q*I.lot)];
     var closed=oc&&oc.hit,cl=d.compact?[(closed?'Closed: ':'P&L: ')+money(pnl,1)+' · '+fmtQ(I.q)+'× · '+I.rr.toFixed(2)]:[(closed?'Closed P&L: ':'Open P&L: ')+money(pnl,1)+', Contr.: '+fmtQ(I.q),'R:R ratio: '+I.rr.toFixed(2)];
@@ -1587,7 +1592,7 @@ function drawingMenu(d,x,y){var pos=d.k==='long'||d.k==='short',items=[];
     {t:'Remove',ic:'trash',k:'Del',fn:function(){sel=d;delSel()}},'-',{t:'Settings …',ic:'gear',fn:function(){openSettings(d)}});
   openCtx(items,x,y)}
 function chartMenu(x,y,px){var hid=S.drawings.filter(function(d){return d.hidden}).length,p=price(),om=[];
-  if(px!=null&&p!=null&&Math.abs(px-p)>=0.25){var lo=px<p;om=lo?[{t:'Buy limit '+getQtySilent()+' @ '+fp(px),ic:'order',fn:function(){placePending(1,'limit',px)}},{t:'Sell stop '+getQtySilent()+' @ '+fp(px),ic:'order',fn:function(){placePending(-1,'stop',px)}}]
+  if(px!=null&&p!=null&&Math.abs(px-p)>=TICK){var lo=px<p;om=lo?[{t:'Buy limit '+getQtySilent()+' @ '+fp(px),ic:'order',fn:function(){placePending(1,'limit',px)}},{t:'Sell stop '+getQtySilent()+' @ '+fp(px),ic:'order',fn:function(){placePending(-1,'stop',px)}}]
     :[{t:'Sell limit '+getQtySilent()+' @ '+fp(px),ic:'order',fn:function(){placePending(-1,'limit',px)}},{t:'Buy stop '+getQtySilent()+' @ '+fp(px),ic:'order',fn:function(){placePending(1,'stop',px)}}];om.push({t:'🔔 Alarm at '+fp(px),ic:'visi',fn:function(){alarmAt(px)}},'-')}
   openCtx(om.concat([{t:'Paste',ic:'paste',k:'Ctrl+V',dis:!CLIP,fn:pasteD},{t:'Show hidden drawings'+(hid?' ('+hid+')':''),ic:'eye',dis:!hid,fn:function(){S.drawings.forEach(function(d){delete d.hidden});changed()}},
     {t:'Reset chart view',ic:'reset',k:'Alt+R',fn:function(){var n=CT.length;chart.timeScale().setVisibleLogicalRange({from:n-120,to:n+15});cs.priceScale().applyOptions({autoScale:true})}},'-',
@@ -1602,7 +1607,7 @@ function fv(d,f){var I,s=d.k==='short'?-1:1,parts;
   switch(f){
     case'acct':return(d.acct!=null?d.acct:closedBal()).toFixed(0);case'lot':return d.lot||S.pv;
     case'risk':I=posInfo(d);return d.risk!=null?d.risk:(I.slp*I.q*I.lot).toFixed(2);
-    case'tpTicks':return Math.round(Math.abs(d.tp-d.p[0].p)*4);case'slTicks':return Math.round(Math.abs(d.p[0].p-d.sl)*4);
+    case'tpTicks':return Math.round(Math.abs(d.tp-d.p[0].p)/TICK);case'slTicks':return Math.round(Math.abs(d.p[0].p-d.sl)/TICK);
     case'tpPx':return d.tp.toFixed(2);case'slPx':return d.sl.toFixed(2);case'entry':return d.p[0].p.toFixed(2);
     case'qtyOut':I=posInfo(d);return fmtQ(I.q)+' contr. · risk '+money(I.slp*I.q*I.lot)+' · R:R '+I.rr.toFixed(2);
     case'text':return d.text||'';case'name':return d.name||TD[d.k].name}
@@ -1613,7 +1618,7 @@ function fv(d,f){var I,s=d.k==='short'?-1:1,parts;
 function setv(d,f,v){var s=d.k==='short'?-1:1,e=d.p[0].p,n=parseFloat(String(v).replace(',','.')),parts;
   switch(f){
     case'acct':if(n>0)d.acct=n;return;case'lot':if(n>0)d.lot=n;return;case'risk':if(n>0)d.risk=n;return;
-    case'tpTicks':if(n>0)d.tp=q4(e+s*n/4);return;case'slTicks':if(n>0)d.sl=q4(e-s*n/4);return;
+    case'tpTicks':if(n>0)d.tp=q4(e+s*n*TICK);return;case'slTicks':if(n>0)d.sl=q4(e-s*n*TICK);return;
     case'tpPx':if(n>0)d.tp=q4(n);return;case'slPx':if(n>0)d.sl=q4(n);return;
     case'entry':if(n>0){var dd=q4(n)-e;d.p[0].p=q4(n);d.sl=q4(d.sl+dd);d.tp=q4(d.tp+dd)}return;
     case'name':d.name=String(v).trim()||undefined;return}
@@ -1636,9 +1641,9 @@ function settingsTabs(d){var k=d.k,T={},pos=k==='long'||k==='short',lineK=['tren
   var lineRow=row('Line',cbtn('c')+wsel('w')+lsel('ls'));
   if(pos){
     T['Inputs']=row('Account size',nin('acct','100','min="1"')+'<span class="unit">USD</span>')+row('Point value (lot)',nin('lot','0.5','min="0.01"')+'<span class="unit">$ / point</span>')+
-      row('Risk',nin('risk','any','min="0"')+sin('riskU',[['usd','USD'],['pct','% of account']]))+row('Entry price',nin('entry','0.25'))+
-      sec('Target level')+row('Ticks',nin('tpTicks','1','min="1"'))+row('Price',nin('tpPx','0.25'))+
-      sec('Stop level')+row('Ticks',nin('slTicks','1','min="1"'))+row('Price',nin('slPx','0.25'))+
+      row('Risk',nin('risk','any','min="0"')+sin('riskU',[['usd','USD'],['pct','% of account']]))+row('Entry price',nin('entry',String(TICK)))+
+      sec('Target level')+row('Ticks',nin('tpTicks','1','min="1"'))+row('Price',nin('tpPx',String(TICK)))+
+      sec('Stop level')+row('Ticks',nin('slTicks','1','min="1"'))+row('Price',nin('slPx',String(TICK)))+
       row('Contract precision',sin('qp',[['int','Whole contracts (futures)'],['2','2 decimals']]))+'<div class="fout" data-out="qtyOut"></div>';
     T['Style']=row('Lines',cbtn('c')+lsel('ls'))+row('Stop color',cbtn('sc','so'))+row('Target color',cbtn('tc','to'))+row('Text',cbtn('txc')+sin('tfs',[[9,'9'],[10,'10'],[11,'11'],[12,'12'],[14,'14'],[16,'16']]))+
       chk('plab','Price labels on the axis')+sec('Info')+chk('compact','Compact stats')+chk('stats','Always show stats')}
@@ -1656,7 +1661,7 @@ function settingsTabs(d){var k=d.k,T={},pos=k==='long'||k==='short',lineK=['tren
       '<textarea data-f="text" rows="4" placeholder="Type text …"></textarea>'}
   else if(k==='brush'||k==='hl'){T['Style']=row('Line',cbtn('c')+wsel('w')+(k==='brush'?lsel('ls'):''))}
   else{T['Style']=row('Color',cbtn('c','fo'))}
-  if(!pos&&k!=='brush'&&k!=='hl'&&k!=='measure')T['Coordinates']=d.p.map(function(q,i){return row((d.p.length>1?'#'+(i+1)+' · ':'')+tlabel(q.t),nin('pt:'+i,'0.25')+'<span class="unit">price</span>')}).join('');
+  if(!pos&&k!=='brush'&&k!=='hl'&&k!=='measure')T['Coordinates']=d.p.map(function(q,i){return row((d.p.length>1?'#'+(i+1)+' · ':'')+tlabel(q.t),nin('pt:'+i,String(TICK))+'<span class="unit">price</span>')}).join('');
   T['Visibility']=[['min','Minute'],['hour','Hours'],['day','Days']].map(function(u){return'<div class="vrow"><label class="fchk"><input type="checkbox" data-f="vr:'+u[0]+':on"><span>'+u[1]+'</span></label>'+nin('vr:'+u[0]+':from','1','min="1"')+'<span class="vbar"></span>'+nin('vr:'+u[0]+':to','1','min="1"')+'</div>'}).join('')+'<div class="fnote">The drawing is visible only on timeframes in these ranges (e.g. minutes 1–15).</div>';
   return T}
 function colorPop(btn,d,f,op,after){closePop();pop=document.createElement('div');pop.className='dpop cpop';var cur=fv(d,f);
@@ -1670,7 +1675,7 @@ function openSettings(d,tab){closePop();closeCtx();var before=JSON.stringify(d),
   var m=document.createElement('div');m.className='modal';m.id='mDraw';
   m.innerHTML='<div class="box dset"><div class="dhead"><b class="dtitle"></b><button class="ren" title="Rename">'+svg('pencil')+'</button><span style="flex:1"></span><button class="x" data-x="1">✕</button></div>'+
     '<div class="dtabs">'+names.map(function(n){return'<button data-tab="'+n+'"'+(n===cur?' class="on"':'')+'>'+n+'</button>'}).join('')+'</div><div class="dbody"></div>'+
-    '<div class="dfoot"><div class="tplw"><button class="btn" data-tpl="1">Template ▾</button></div><span style="flex:1"></span><button class="btn" data-x="1">Cancel</button><button class="btn ok" data-ok="1">V redu</button></div></div>';
+    '<div class="dfoot"><div class="tplw"><button class="btn" data-tpl="1">Template ▾</button></div><span style="flex:1"></span><button class="btn" data-x="1">Cancel</button><button class="btn ok" data-ok="1">OK</button></div></div>';
   document.body.appendChild(m);DS={m:m,d:d,before:before};
   function title(){m.querySelector('.dtitle').textContent=d.name||TD[d.k].name}title();
   function show(n){cur=n;m.querySelectorAll('[data-tab]').forEach(function(b){b.classList.toggle('on',b.dataset.tab===n)});m.querySelector('.dbody').innerHTML=T[n];sync(true)}
@@ -1751,7 +1756,7 @@ window.addEventListener('mousemove',function(e){if(!S||!chart)return;var m=local
   if(drag&&drag.d){var a2=snap(m.x,m.y);if(a2.t==null||a2.p==null)return;var d=drag.d;
     if(drag.move){var dt=a2.t-drag.a.t,dp=a2.p-drag.a.p,o=drag.orig;d.p=o.p.map(function(pt){return{t:pt.t+dt,p:pt.p+dp}});if(o.t2!=null){d.t2=o.t2+dt;d.sl=q4(o.sl+dp);d.tp=q4(o.tp+dp)}}
     // middle handles (like TradingView): move the entry price up/down, stop and target stay where they are
-    else if(drag.h==='e'||drag.h==='r'){var lo=Math.min(d.sl,d.tp)+0.25,hi=Math.max(d.sl,d.tp)-0.25,np=Math.max(lo,Math.min(hi,a2.p));d.p[0].p=np;
+    else if(drag.h==='e'||drag.h==='r'){var lo=Math.min(d.sl,d.tp)+TICK,hi=Math.max(d.sl,d.tp)-TICK,np=Math.max(lo,Math.min(hi,a2.p));d.p[0].p=np;
       if(drag.h==='e'){var dT=a2.t-d.p[0].t;if(a2.t<d.t2-TF.s){d.p[0].t=a2.t}}else{d.t2=Math.max(a2.t,d.p[0].t+TF.s)}}
     else if(drag.h==='sl'){d.sl=a2.p}else if(drag.h==='tp'){d.tp=a2.p}
     else if(drag.h==='off'){var X=d.p.map(function(pt){return tToX(pt.t)}),Y=d.p.map(function(pt){return pToY(pt.p)}),ym=(Y[0]+Y[1])/2,xm=(X[0]+X[1])/2;d.p[2]={t:xToT(xm),p:yToP(m.y)}}
@@ -1799,10 +1804,10 @@ $('bbody').addEventListener('click',function(e){var d=e.target.dataset,p=price()
   if(d.close){var cp=pos(d.close);closePos(cp,mktExit(cp.side),nowT(),'Manual');changed()}
   if(d.half){var hp=pos(d.half);closePart(hp,Math.max(1,Math.floor(hp.qty/2)),mktExit(hp.side),nowT(),'Partial');changed()}
   if(d.one){var op=pos(d.one);closePart(op,1,mktExit(op.side),nowT(),'Partial');changed()}
-  if(d.trail){var tr=pos(d.trail);if(tr.trail){tr.trail=null;toast('Trailing off (SL stays)')}else{var dist=tr.sl!=null?Math.abs(p-tr.sl):(num($('oTrail').value)||20);dist=Math.max(0.25,q4(dist));tr.trail=dist;tr.best=p;if(tr.sl==null){tr.sl=q4(p-tr.side*dist);tr.sl0=tr.sl}toast('Trailing stop '+dist+' points on')}changed()}
+  if(d.trail){var tr=pos(d.trail);if(tr.trail){tr.trail=null;toast('Trailing off (SL stays)')}else{var dist=tr.sl!=null?Math.abs(p-tr.sl):(num($('oTrail').value)||SYMS[DSYM].sl);dist=Math.max(TICK,q4(dist));tr.trail=dist;tr.best=p;if(tr.sl==null){tr.sl=q4(p-tr.side*dist);tr.sl0=tr.sl}toast('Trailing stop '+dist+' points on')}changed()}
   if(d.be){var x=pos(d.be);if((x.side>0&&p>x.entry)||(x.side<0&&p<x.entry)){x.sl=x.entry;changed();toast('SL to breakeven')}else toast('Price must be in profit for BE')}
-  if(d.addsl){var y=pos(d.addsl);y.sl=q4(p-y.side*20);if(!y.sl0)y.sl0=y.sl;changed();toast('SL added. Drag it on the chart.')}
-  if(d.addtp){var z=pos(d.addtp);z.tp=q4(p+z.side*40);changed();toast('TP added. Drag it on the chart.')}
+  if(d.addsl){var y=pos(d.addsl);y.sl=q4(p-y.side*SYMS[DSYM].sl);if(!y.sl0)y.sl0=y.sl;changed();toast('SL added. Drag it on the chart.')}
+  if(d.addtp){var z=pos(d.addtp);z.tp=q4(p+z.side*SYMS[DSYM].tp);changed();toast('TP added. Drag it on the chart.')}
   if(d.cancel){S.orders=S.orders.filter(function(o){return o.id!==d.cancel});changed()}
   if(d.shot)showShot(d.shot)});
 $('bCloseAll').addEventListener('click',function(){if(!S)return;S.positions.slice().forEach(function(x){closePos(x,mktExit(x.side),nowT(),'Manual')});S.orders=[];changed()});
@@ -1831,8 +1836,8 @@ function allStats(D){var T=[];D.forEach(function(x){x.s.trades.forEach(function(
   return{n:T.length,wr:Math.round(w.length/T.length*100),net:sw-sl,pf:sl?sw/sl:null,ar:rs.length?rs.reduce(function(a,t){return a+t.r},0)/rs.length:null,bh:best(hours),bd:best(wd),worstH:(function(){var k=Object.keys(hours).sort(function(a,b){return hours[a]-hours[b]})[0];return k==null?null:{k:+k,v:hours[k]}})()}}
 var WD=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 function renderHome(){var D=sessData(),last=lsGet('mnqr-last',null),L=D.filter(function(x){return x.m.id===last})[0]||D[0],A=allStats(D),idx=MNQ.idx||{},h='';
-  h+='<div class="hwrap"><div class="htop"><div class="hlogo"><i>▶</i><div><b>Funded Replay</b><span>Backtest trainer for Micro Nasdaq</span></div></div><div class="hsp"></div><button class="btn" id="hSettings">Settings</button></div>';
-  h+='<h1>'+greet()+', Lan 👋</h1><p class="hsub">What are you practising today? Consistency beats the perfect setup.</p>';
+  h+='<div class="hwrap"><div class="htop"><div class="hlogo"><i>▶</i><div><b>Funded Replay</b><span>Backtest trainer for micro futures</span></div></div><div class="hsp"></div><button class="btn" id="hSettings">Settings</button></div>';
+  h+='<h1>'+greet()+' 👋</h1><p class="hsub">What are you practising today? Consistency beats the perfect setup.</p>';
   if(L){var s=L.s,pnl=s.trades.reduce(function(a,t){return a+t.pnl},0),st=s.ch?s.ch.status:null;
     h+='<div class="hcont"><div class="hci"><small>Continue where you left off</small><b>'+esc(s.name)+'</b><span>'+fmtWall(s.curT+(SRC_STEP[s.src]||60),NY,true)+' NY · '+s.trades.length+' trades · <i class="'+cls(pnl)+'">'+money(pnl,1)+'</i>'+(st?' · '+(st==='passed'?'passed':st==='failed'?'failed':'challenge in progress'):'')+'</span></div>'+
       '<div class="hspark">'+spark(s.trades,s.bal0,220,56)+'</div><button class="btn big" data-hopen="'+s.id+'">▶ Continue</button></div>'}
@@ -1847,11 +1852,11 @@ function renderHome(){var D=sessData(),last=lsGet('mnqr-last',null),L=D.filter(f
   h+='<h2>Sessions <small>'+D.length+'</small></h2>';
   h+=D.length?'<div class="hsess">'+D.map(function(x){var s=x.s,pnl=s.trades.reduce(function(a,t){return a+t.pnl},0),wr=winRate(s.trades),st=s.ch?s.ch.status:null;
       return'<div class="hcard"><div class="hct"><b>'+esc(s.name)+'</b>'+(st?'<span class="chb '+(st==='passed'?'ok':st==='failed'?'bad':'')+'">'+(st==='passed'?'PASSED':st==='failed'?'FAILED':'CHALLENGE')+'</span>':'')+'</div>'+
-        '<span class="hcd">'+fmtWall(s.curT+(SRC_STEP[s.src]||60),NY,true)+' NY · '+s.src+(s.pv===20?' · NQ':'')+'</span><div class="hspark s">'+spark(s.trades,s.bal0,240,44)+'</div>'+
+        '<span class="hcd">'+fmtWall(s.curT+(SRC_STEP[s.src]||60),NY,true)+' NY · '+s.src+(s.pv!==2&&INST[s.pv]?' · '+INST[s.pv].n:'')+'</span><div class="hspark s">'+spark(s.trades,s.bal0,240,44)+'</div>'+
         '<div class="hcs"><span>'+s.trades.length+' trades</span><span>'+(wr!=null?wr+' % win':'–')+'</span><b class="'+cls(pnl)+'">'+money(pnl,1)+'</b></div>'+
         '<div class="hcb"><button class="btn on" data-hopen="'+s.id+'">▶ Continue</button><button class="btn" data-hdel="'+s.id+'" title="Delete session">🗑</button></div></div>'}).join('')+'</div>'
     :'<div class="hempty">No sessions yet. Start with a random day above.</div>';
-  if(idx['1m'])h+='<div class="hdata">Data: 1m candles from <b>'+dshort(idx['1m'].from)+'</b> do <b>'+dshort(idx['1m'].to)+'</b>'+(idx['1m'].realFrom?' (real MNQ from '+dshort(idx['1m'].realFrom)+', before that Nasdaq-100 shifted to MNQ)':'')+' · last update '+fmtWall(idx.updated,SET.tz)+'</div>';
+  if(idx['1m'])h+='<div class="hdata">Data: 1m candles from <b>'+dshort(idx['1m'].from)+'</b> to <b>'+dshort(idx['1m'].to)+'</b>'+(idx['1m'].realFrom?' (real '+SYMS[DSYM].micro+' from '+dshort(idx['1m'].realFrom)+', before that '+SYMS[DSYM].spot+' shifted to '+SYMS[DSYM].micro+')':'')+' · last update '+fmtWall(idx.updated,SET.tz)+'</div>';
   var lb=lsGet('mnqr-lastbackup',0),ago=lb?Math.floor((Date.now()-lb)/86400000):null;
   h+='<div class="hbak"><div><b>Backup</b><span>'+(lb?'Last backup '+(ago===0?'less than a day':ago+' days'):'You haven’t made a backup yet')+'. The backup contains all sessions, drawings, trade images and settings.</span></div>'+(D.length&&(!lb||ago>=7)?'<span class="hwarn">Backup recommended</span>':'')+'<button class="btn on" id="hExp">Export all</button><label class="btn" id="hImpL">Import<input type="file" id="hImp" accept=".json" hidden></label></div>';
   h+='</div>';$('home').innerHTML=h}
@@ -1861,7 +1866,7 @@ function quickRandom(tries){tries=tries||0;var x=MNQ.idx['1m'],a=x.from+3*86400,
   var ds=d.toISOString().slice(0,10).split('-'),start=wallToUtc(+ds[0],+ds[1],+ds[2],8,0,NY),src=pickSrc(start);if(!src){toast('Try again');return}
   loadFor(start).then(function(){var B=bars(src),k=lowerBound(B,start);  // holiday? (no candles in the morning) -> pick another day
     if(k>=B.length||B[k][0]>start+3*3600){if(tries<8)quickRandom(tries+1);else toast('Try again');return}
-    var s={id:uid(),name:'Random day · '+(+ds[2])+'. '+(+ds[1])+'. '+ds[0],start:start,curT:start-1,src:src,bal0:50000,pv:lsGet('mnqr-sym','nq')==='es'?5:2,comm:0.5,spread:0.25,slip:0,daily:null,maxdd:null,positions:[],orders:[],trades:[],drawings:[],tf:null};
+    var s={id:uid(),name:'Random day · '+(+ds[2])+'. '+(+ds[1])+'. '+ds[0],start:start,curT:start-1,src:src,bal0:50000,pv:homeInst().pv,comm:0.5,spread:homeInst().tick,slip:0,daily:null,maxdd:null,positions:[],orders:[],trades:[],drawings:[],tf:null};
     openSession(s).then(function(){if(S){hideHome();toast('Random day · don’t peek at the chart')}})})}
 $('home').addEventListener('change',function(e){if(e.target.id==='hImp'&&e.target.files[0]){importAll(e.target.files[0]);e.target.value=''}});
 $('home').addEventListener('click',function(e){if(e.target.closest('#hExp')){exportAll();return}var b=e.target.closest('[data-hopen],[data-hdel],[data-hq],#hSettings');if(!b)return;
@@ -1910,15 +1915,15 @@ else loadScript('data/index.js').then(function(){makeChart();resizeOv();render()
   var ls0=lsGet('mnqr-last',null),s0=ls0&&lsGet('mnqr-s-'+ls0,null);if(s0)setTimeout(function(){loadFor(s0.curT)},400);
 },function(){$('empty').innerHTML='No data. Run <b>Update data</b> (fetch_mnq.py).'});
 </script>
-<script src="js/v2.js?v=1797974100"></script>
-<script src="js/home.js?v=1797974100"></script>
-<script src="js/dom.js?v=1797974100"></script>
-<script src="js/stats.js?v=1797974100"></script>
-<script src="js/replay.js?v=1797974100"></script>
-<script src="js/instr.js?v=1797974100"></script>
+<script src="js/v2.js?v=1797973510"></script>
+<script src="js/home.js?v=1797973510"></script>
+<script src="js/dom.js?v=1797973510"></script>
+<script src="js/stats.js?v=1797973510"></script>
+<script src="js/replay.js?v=1797973510"></script>
+<script src="js/instr.js?v=1797973510"></script>
 <script src="js/mconfig.js?v=1795186921"></script>
-<script src="js/match.js?v=1797974100"></script>
-<script src="js/live.js?v=1797974100"></script>
-<script src="js/theme.js?v=1797974100"></script>
+<script src="js/match.js?v=1797973510"></script>
+<script src="js/live.js?v=1797973510"></script>
+<script src="js/theme.js?v=1797973510"></script>
 </body>
 </html>
